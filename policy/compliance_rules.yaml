@@ -1,0 +1,46 @@
+# Contact compliance rules, based on the RBI unified recovery directions (effective 1 Jan 2027).
+# Every rule interpretation is logged in DECISIONS.md and tagged [RBI] for verification.
+# Logic lives in compliance/gate.py; no thresholds are hardcoded there.
+
+version: 1
+
+# [RBI] Contact only between these times in the borrower's LOCAL time.
+# start is inclusive, end is exclusive: 08:00 is allowed, 19:00 is not.
+calling_window:
+  start: "08:00"
+  end: "19:00"
+
+# [RBI] A borrower may explicitly ask to be called at another time (e.g. 21:00).
+# The window is overridden only within +/- tolerance of the requested time.
+requested_callback:
+  tolerance_minutes: 30
+  # Product assumption: a call the borrower asked for isn't "excessive calling",
+  # so it doesn't count against the frequency caps below.
+  exempt_from_frequency_caps: true
+
+# PRODUCT ASSUMPTION: the RBI forbids "excessive calling" but sets no number.
+# Attempts are counted before the new call: at max, the next call is blocked.
+frequency_caps:
+  max_attempts_per_day: 3
+  max_attempts_per_7d: 10
+
+# Status flags that block all recovery contact. Flag field -> reason code.
+blocking_flags:
+  open_complaint: OPEN_COMPLAINT   # [RBI] no recovery contact while a complaint is unresolved
+  dispute_flag: DISPUTE
+  legal_hold: LEGAL_HOLD
+  do_not_contact: DO_NOT_CONTACT
+
+# Identity verification before ANY account detail is disclosed (enforced in agent/tools.py).
+verification:
+  max_attempts: 3   # after this, the account is locked for the rest of the call
+
+# Callbacks the agent schedules must fall inside calling_window unless the borrower asked for the time.
+callback:
+  max_days_ahead: 14
+
+# [RBI] Every call must be recorded, and the borrower told so. The agent says this line (Weekend 2).
+call_recording:
+  required: true
+  disclosure_line: >-
+    Hello, I'm an AI assistant calling on behalf of {lender}. This call is being recorded.

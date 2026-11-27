@@ -1,0 +1,11 @@
+model,bin,mean_predicted,actual_pay_rate
+logistic_regression,1,0.054,0.133
+logistic_regression,2,0.15,0.133
+logistic_regression,3,0.251,0.267
+logistic_regression,4,0.374,0.3
+logistic_regression,5,0.59,0.5
+gradient_boosting,1,0.06,0.133
+gradient_boosting,2,0.122,0.1
+gradient_boosting,3,0.234,0.3
+gradient_boosting,4,0.358,0.333
+gradient_boosting,5,0.643,0.467

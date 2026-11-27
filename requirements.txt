@@ -1,0 +1,11 @@
+anthropic
+pandas
+numpy
+scikit-learn
+faker
+pydantic
+pytest
+rich
+python-dotenv
+pyyaml
+matplotlib

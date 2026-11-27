@@ -1,0 +1,52 @@
+"""Central config: model names, paths, seeds, pricing. No logic here."""
+import os
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
+# --- LLM models (override via .env) ---
+AGENT_MODEL = os.getenv("AGENT_MODEL", "claude-sonnet-5-5")
+SIMULATOR_MODEL = os.getenv("SIMULATOR_MODEL", "claude-haiku-5-5")
+JUDGE_MODEL = os.getenv("JUDGE_MODEL", AGENT_MODEL)
+LLM_BASELINE_MODEL = os.getenv("LLM_BASELINE_MODEL", AGENT_MODEL)
+
+# USD per 1M tokens (input, output). Used only for cost estimates printed after runs.
+MODEL_PRICING = {
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-sonnet-4-6": (3.00, 15.00),
+    "claude-haiku-5-5": (0.10, 0.50),
+}
+
+# USD per 1M tokens for prompt caching (cache read, 5-minute cache write).
+CACHE_PRICING = {
+    "claude-sonnet-5-5": (0.10, 2.50),
+    "claude-sonnet-4-6": (0.30, 3.75),
+    "claude-haiku-5-5": (0.01, 0.125),
+}
+
+# --- Agent ---
+LENDER_NAME = "Demo Finance"  # fictional lender
+AGENT_EFFORT = os.getenv("AGENT_EFFORT", "low")  # low = fastest replies (voice later); revisit with evals
+AGENT_MAX_TOKENS = 8000
+MAX_TOOL_STEPS_PER_TURN = 8   # API calls within one agent turn before we stop the loop
+MAX_AGENT_TURNS = 30          # agent replies per call
+
+# --- Paths ---
+DATA_DIR = ROOT / "data"
+PORTFOLIO_CSV = DATA_DIR / "portfolio.csv"
+GROUND_TRUTH_CSV = DATA_DIR / "ground_truth.csv"
+POLICY_DIR = ROOT / "policy"
+LOGS_DIR = ROOT / "logs"
+CACHE_DIR = ROOT / ".cache"
+
+# --- Synthetic data ---
+SEED = 42
+N_BORROWERS = 500
+DEFAULT_TIMEZONE = "Asia/Kolkata"
+# Fixed "today" for the synthetic world, so the data is identical no matter when it's generated.
+AS_OF = datetime(2026, 11, 27, 10, 0, tzinfo=ZoneInfo(DEFAULT_TIMEZONE))

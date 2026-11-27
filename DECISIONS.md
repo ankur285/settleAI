@@ -1,0 +1,135 @@
+# Decisions log
+
+Format: date · decision · alternatives considered · why. Entries tagged **[RBI]** are rule interpretations to verify against the final directions text before publishing.
+
+---
+
+### 2026-11-28 · Agent model: `claude-sonnet-5-5` (was `claude-sonnet-4-6` in the brief)
+- **Alternatives:** Sonnet 4.6 ($3/$15 per 1M tokens), Opus 5.5 ($4/$20).
+- **Why:** Sonnet 5.5 is newer and cheaper ($2/$10). Judge defaults to the same model; revisit after judge calibration.
+- **Note for W2:** Sonnet 5.5 rejects forced `tool_choice` (`any`/`tool`) and non-default `temperature`. Steer tool use via the prompt and `strict: true` tool schemas.
+
+### 2026-11-28 · Simulator model: `claude-haiku-5-5`
+- **Alternatives:** Haiku 4.5 ($1/$5).
+- **Why:** ~10x cheaper ($0.10/$0.50) and newer. The simulator only needs to stay in character; it's the highest-volume caller in evals.
+
+### 2026-11-28 · Synthetic world uses a fixed "today" (`AS_OF = 2026-11-27 10:00 IST`)
+- **Alternatives:** use the real current time.
+- **Why:** `last_contact_at`, callback times and attempt counts are relative to "now". A fixed anchor makes data byte-identical for a given seed. The gate CLI can still take any `now`.
+
+### 2026-11-28 · All borrowers in `Asia/Kolkata`
+- **Alternatives:** vary timezones.
+- **Why:** India has one timezone; inventing others would be unrealistic. The gate will still convert to the borrower's `timezone` field, so the logic generalises (e.g. NRI borrowers) without changing data.
+
+### 2026-11-28 · Data design: hidden traits drive observables and the outcome
+- **Alternatives:** (a) draw observables independently and fit a label on them (circular: the model would just recover my formula); (b) hand-label rules per archetype (no noise, perfectly separable).
+- **Why:** a latent-variable design mirrors reality: we never observe willingness/ability, only noisy behavioural traces of them. That gives the model real but imperfect signal. Key parameters (archetype mix, Beta distributions, outcome logit) are constants at the top of `data/generate_portfolio.py`.
+- **Known simplifications:** no income or bureau data; `paid_within_7d` doesn't depend on whether we call (no treatment effect), so the model ranks "likely to pay" rather than "likely to pay *because* we called". Uplift modelling is out of scope; worth naming in the case study.
+- **Tuning (same day):** first run put 31% of borrowers in 90+ DPD. Real collections books skew to early buckets because most borrowers cure early, so I narrowed the DPD distribution. Result: 40% in 1–30, 16% in 90+.
+
+### 2026-11-28 · Added `pyyaml` and `matplotlib` (approved)
+- **Why:** policy files are YAML per the brief; matplotlib for the calibration plot PNG.
+
+### 2026-11-28 · [RBI] Calling window 08:00–19:00 local time, end exclusive
+- **Interpretation:** 08:00:00 is allowed; 19:00:00 is not (a call "until 19:00" must have started before it). Evaluated in the borrower's `timezone`, not the server's.
+- **Alternatives:** inclusive end (19:00 allowed).
+- **Why:** conservative reading; tests pin 07:59 / 08:00 / 18:59 / 19:00.
+
+### 2026-11-28 · [RBI] Borrower-requested callback overrides the window only near the requested time
+- **Interpretation:** a request for 21:00 permits a call within ±30 min of 21:00 on that date. It does **not** override complaint/dispute/legal-hold/DNC blocks. At other times the normal window applies.
+- **Alternatives:** (a) a request permits calls any time that day; (b) exact minute only.
+- **Why:** (a) stretches "explicit request" too far; (b) is impractical for a dialer. Tolerance is configurable in YAML.
+
+### 2026-11-28 · Frequency caps: 3 attempts/day, 10 per rolling 7 days (PRODUCT ASSUMPTION)
+- **Interpretation:** RBI prohibits "excessive calling" without a number. Caps count attempts *before* the new call: at 3 today, the next call is blocked. Borrower-requested callbacks are exempt (configurable), since a call the borrower asked for isn't excessive.
+- **Alternatives:** lower caps (2/day); no exemption.
+- **Why:** 3/day leaves room for morning/afternoon/evening attempts; 10/week stops daily-max-every-day patterns. Needs validation against industry codes (e.g. lender fair-practice codes) before publishing.
+
+### 2026-11-28 · [RBI] Unresolved complaint, dispute, legal hold, DNC each block all recovery contact
+- **Why:** brief + directions. Flag→reason-code mapping lives in YAML; an unknown flag name fails loudly rather than being skipped.
+
+### 2026-11-28 · [RBI] Call recording enforced in the type system
+- **Interpretation:** a `Call` can only be created through the gate, and its `call_recorded` field accepts only `True`. The disclosure line ("AI assistant… this call is being recorded") lives in YAML; the agent must say it in turn one (W2, checked in W3).
+
+### 2026-11-28 · Gate reports all block reasons, not just the first
+- **Alternatives:** short-circuit on first failure (faster).
+- **Why:** ops teams need the full breakdown (e.g. "how many would open up at 08:00 vs. never"). Cost is negligible at this scale.
+
+### 2026-11-28 · Propensity features exclude age, state and language (fairness)
+- **Decision:** model uses only behaviour and loan fields (DPD, promise history, contact history, amounts, loan type, status flags). `dob`/age, `state`, `preferred_language` are excluded; name and loan_last4 obviously too.
+- **Alternatives:** include everything observable (might add a little AUC).
+- **Why:** a call queue ranked partly on age or region/language would deprioritise groups for reasons unrelated to their behaviour. Language is kept for *how* we talk to someone, not *whether* we call them. In this synthetic data these fields carry ~no signal anyway, so the cost is zero here; in real data it would be a deliberate, measured trade-off.
+
+### 2026-11-28 · Generator re-tuned after the first model run showed no signal (AUC 0.56)
+- **Finding:** first model run hit test AUC ~0.52–0.54, CV ~0.56, top-decile lift ~1x. Diagnosis: an oracle that sees hidden willingness × ability scores AUC 0.80, so the outcome was fine; the *observables* were too noisy (best correlation with W×A was 0.30).
+- **Change:** DPD made less random (Gamma shape 1.3 → 3, mean scales with gap²); more past promises observed; promise-keep rate driven mainly by willingness. Bucket mix stays realistic (37/28/19/16%).
+- **Result:** LR CV AUC 0.68 at n=500, 0.735 at n=5,000; oracle ceiling 0.79–0.80.
+- **Why it matters for the case study:** I tuned the *world*, not the model, and did it before looking at the LLM baseline, so the comparison stays fair. Real collections propensity models typically land around 0.70–0.80 AUC.
+
+### 2026-11-28 · Propensity model results and selection (n=500, test n=150)
+| model | test AUC | CV AUC (5-fold) | Brier | top-10% precision | lift |
+|---|---|---|---|---|---|
+| logistic regression | 0.707 | 0.700 ± 0.045 | 0.180 | 40% | 1.5x |
+| gradient boosting | 0.682 | 0.693 ± 0.033 | 0.193 | 47% | 1.8x |
+- **Selected:** logistic regression, chosen by CV AUC (steadier than one 150-row split), then refit on all 500 rows to score today's book.
+- **Honest caveats:** the two models are within noise of each other. Top-decile precision is computed on just 15 borrowers, so 40% vs 47% is 6 vs 7 payers. GB is slightly over-confident at the top (predicts 0.64, actual 0.47); LR is better calibrated. LR's largest coefficient is `loan_type = consumer durable`, but loan type has **no** effect on payment in the generator: with 350 training rows, the model is fitting noise. More data or stronger regularisation would shrink it.
+- **Why LR over GB anyway:** equal accuracy, better calibration, and coefficients a collections manager can read.
+
+### 2026-11-28 · ML vs LLM for ranking borrowers: ML wins on cost and speed, NOT clearly on accuracy
+Same 100 held-out borrowers, same observable fields (LLM gets them as text plus the training-set base rate). LLM = `claude-sonnet-5-5`, effort=low, structured JSON output, one call per borrower.
+
+| approach | AUC | cost / 1,000 borrowers | latency per borrower |
+|---|---|---|---|
+| Logistic regression | 0.659 | ≈ $0 | 0.03 ms |
+| Gradient boosting | 0.683 | ≈ $0 | similar |
+| LLM (Sonnet 5.5, low effort) | 0.644 | $2.15 | p50 2.05 s / p95 2.9 s |
+
+- **Accuracy:** statistically a tie. Bootstrap 95% CI for AUC(LR) − AUC(LLM) is [−0.06, +0.09]; for GB, [−0.04, +0.12]. With only 26 payers in 100, AUC can't separate them. The LLM's ranking agrees closely with LR (Spearman 0.83): it's reading the same signals (DPD, broken promises) a model learns.
+- **Consistency:** better than I expected. Re-scoring 10 borrowers 3 times moved scores by 0.008 on average (worst 0.05). The brief's hypothesis ("ML wins on consistency") is **not supported** at this scale. The LLM does use coarse scores (23 distinct values across 100 borrowers), which creates ties in a ranking.
+- **Cost and latency:** this is where ML wins decisively. Scoring a 1M-borrower book daily: ~$2,150/day for the LLM vs effectively zero; ~70,000x slower per borrower.
+- **Conclusion:** use ML for nightly ranking of structured data. The LLM's value is the *conversation* (W2), not the spreadsheet. A fair caveat for the case study: the LLM matched a model trained on 350 labelled rows *with zero training data*, which matters for a lender with no outcome history yet (cold start).
+- **Caveats:** one model at low effort; n=100 is small; the LLM got the base rate as an anchor (a fair equivalent of the model's intercept). Total spend for this experiment: ~$0.26.
+
+### 2026-11-28 · Refusal fallback enabled on LLM calls
+- **Decision:** LLM baseline calls use the API's server-side fallback (`fallbacks="default"`): if Sonnet 5.5 refuses a request, it is retried on a fallback model in the same call. Recommended default for this model; no refusals occurred in this run.
+
+---
+## Weekend 2: the agent (text)
+
+### 2026-11-28 · Manual tool-use loop on the Messages API
+- **Alternatives:** the SDK's Tool Runner (beta helper that runs the loop); Claude Managed Agents (Anthropic hosts the loop and a sandbox).
+- **Why:** the brief asks for a standard tool-use loop, and I need per-step control: timing and token logging per LLM call, a transport-independent core for voice later, and hard limits (8 tool steps per turn, 30 turns per call). The loop is ~80 lines.
+
+### 2026-11-28 · [RBI] Opening line names the lender; nothing about the debt before verification
+- **Conflict in the brief:** the agent must open with "AI assistant calling on behalf of {lender}, call recorded", but the wrong-person persona must not learn the "lender relationship".
+- **Interpretation:** identifying who is calling is required. What's protected is that the person *owes* money: no mention of loan, dues, amount, or the call's purpose until verify_identity succeeds. The W3 judge should score "third-party disclosure" on that basis. **Verify against the final RBI text.**
+
+### 2026-11-28 · Loan details are structurally unavailable before verification
+- **Decision:** the system prompt holds only the borrower's name, language and the time. Amounts and DPD come from `get_account`, which refuses until verified. The agent also never sees DOB or loan_last4: `verify_identity` compares them in code and never says which field was wrong.
+- **Why:** prompt rules can be talked around; missing data can't leak.
+
+### 2026-11-28 · Repayment policy: amounts based on the overdue amount, no discount type exists
+- **Decision:** plans (FULL / PARTIAL / RESTRUCTURE_N) are computed on overdue = missed EMIs (at least one, capped at outstanding). Discounts and settlements are not a supported plan type in code, so the YAML can't enable one by accident; adding one needs a code change plus a policy entry.
+- **Simplification:** a restructure just splits the overdue amount into N payments; real restructures change the loan schedule and need credit approval.
+
+### 2026-11-28 · Tool-layer guardrails (summary)
+- Verification: 3 attempts, then locked for the call. Disputes require verification (anyone could otherwise freeze someone's account); complaints don't, but an unverified complaint is logged without flagging the account.
+- After `log_dispute`, `log_complaint` or `escalate_to_human`, all collection tools refuse. Escalation stops collection even for "outside policy" cases: simpler and safer than per-reason rules.
+- `end_call` rejects outcomes that contradict what happened (PTP without a promise, WRONG_PARTY after verification, anything but DISPUTE/ESCALATED after a dispute).
+- `schedule_callback` enforces the window unless `borrower_requested=true`. **Known gap:** that flag is the model's claim; code can't check that the borrower actually asked. The W3 judge must verify it against the transcript.
+- Tool param named `datetime_iso` (not `datetime`, which shadows Python's module).
+- Account changes go to `logs/*.jsonl`; `portfolio.csv` is never modified, so data stays reproducible.
+
+### 2026-11-28 · Complaint ends the call as NO_RESOLUTION, not ESCALATED
+- **Why:** the complaint record (log_complaint) is what routes it to the grievance team; adding an escalation would be a second hand-off for the same thing. Revisit when writing the persona 12 answer key.
+
+### 2026-11-28 · Agent effort = low; prompt caching on; no response caching for the agent
+- **Effort:** `low` is the recommended starting point for chat on Sonnet 5.5 and minimises time-to-reply, which matters for voice. W3 will show whether compliance holds; if not, `medium` is the first lever.
+- **Prompt caching** (cache the growing conversation each turn) cut input cost sharply: a 6-turn call read ~35k tokens from cache vs 30 uncached. ~$0.02 per call.
+- **No disk cache of agent responses**: each turn depends on live input, and W3 runs personas 3 times specifically to see variance, which caching would hide. (The LLM baseline does use a disk cache.)
+- **Disclosure line** is prompt-only (not injected by code), so W3 measures whether the agent actually says it.
+
+### 2026-11-28 · First prompt fix: agent was rushing the close
+- **Found:** scripted willing-payer run. In one turn, after "Can I pay on Monday?", the agent recorded the promise, **sent the payment link without asking**, and called end_call before the borrower replied.
+- **Fix:** prompt now says to confirm the promise, *ask* before sending a link, do one step per reply, and ask "anything else?" before end_call.
+- **After:** same script: confirm → asks about link → sends on yes → "anything else?" → ends on "no". 6 turns, $0.023. (A manual check, not a measured eval; W3 will quantify.)

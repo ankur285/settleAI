@@ -1,0 +1,52 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*credentials*.json
+token*.json
+*.secret
+secrets/
+.claude/settings.local.json
+
+# --- Python / virtualenvs ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node (not used, but never push it) ---
+node_modules/
+
+# --- Build outputs ---
+build/
+dist/
+
+# --- Generated data (reproducible from the seed) and large files ---
+data/*.csv
+*.parquet
+*.pkl
+*.joblib
+*.zip
+
+# --- Runtime output ---
+logs/*
+!logs/.gitkeep
+evals/reports/*
+!evals/reports/.gitkeep
+.cache/
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

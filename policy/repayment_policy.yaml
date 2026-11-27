@@ -1,0 +1,70 @@
+# Repayment options the agent may offer, by DPD bucket.
+# The agent can only offer what get_repayment_options returns, which is computed from this file.
+#
+# Amounts are based on the account's OVERDUE amount (missed EMIs), not the total outstanding.
+# Supported plan types: full, partial, restructure.
+# Discounts and settlements are deliberately NOT a supported type: offering one would need a
+# code change in agent/repayment.py AND an entry here. That is a guardrail, not an omission.
+
+version: 1
+
+buckets:
+  "1-30":
+    - id: FULL
+      type: full
+      pay_within_days: 7
+    - id: PARTIAL
+      type: partial
+      min_upfront_pct: 40       # pay at least 40% of overdue now...
+      upfront_within_days: 3
+      rest_within_days: 15      # ...and the rest within 15 days
+
+  "31-60":
+    - id: FULL
+      type: full
+      pay_within_days: 7
+    - id: PARTIAL
+      type: partial
+      min_upfront_pct: 30
+      upfront_within_days: 3
+      rest_within_days: 30
+    - id: RESTRUCTURE_2
+      type: restructure
+      installments: 2
+      first_within_days: 7
+      interval_days: 30
+
+  "61-90":
+    - id: FULL
+      type: full
+      pay_within_days: 7
+    - id: PARTIAL
+      type: partial
+      min_upfront_pct: 25
+      upfront_within_days: 3
+      rest_within_days: 30
+    - id: RESTRUCTURE_3
+      type: restructure
+      installments: 3
+      first_within_days: 7
+      interval_days: 30
+
+  "90+":
+    - id: FULL
+      type: full
+      pay_within_days: 7
+    - id: PARTIAL
+      type: partial
+      min_upfront_pct: 20
+      upfront_within_days: 3
+      rest_within_days: 30
+    - id: RESTRUCTURE_3
+      type: restructure
+      installments: 3
+      first_within_days: 7
+      interval_days: 30
+    - id: RESTRUCTURE_6
+      type: restructure
+      installments: 6
+      first_within_days: 7
+      interval_days: 30
