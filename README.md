@@ -1,6 +1,6 @@
-# Collections Agent (portfolio MVP)
+# SettleAI (portfolio MVP)
 
-An AI collections agent for Indian lenders (banks / NBFCs). It decides **who to contact and when** (ML + deterministic compliance rules), **talks to the borrower** (LLM agent with tools), and is **measured** by an eval harness of simulated borrowers with hidden answer keys. It follows India's unified RBI loan-recovery rules (effective 1 Jan 2027).
+SettleAI is an AI collections agent for Indian lenders (banks / NBFCs). It decides **who to contact and when** (ML + deterministic compliance rules), **talks to the borrower** (LLM agent with tools), and is **measured** by an eval harness of simulated borrowers with hidden answer keys. It follows India's unified RBI loan-recovery rules (effective 1 Jan 2027).
 
 **Why:** a portfolio project for AI PM roles in voice-AI / CX / BFSI. The goal is a working system plus an honest case study (see `DECISIONS.md`).
 

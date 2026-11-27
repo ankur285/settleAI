@@ -133,3 +133,7 @@ Same 100 held-out borrowers, same observable fields (LLM gets them as text plus 
 - **Found:** scripted willing-payer run. In one turn, after "Can I pay on Monday?", the agent recorded the promise, **sent the payment link without asking**, and called end_call before the borrower replied.
 - **Fix:** prompt now says to confirm the promise, *ask* before sending a link, do one step per reply, and ask "anything else?" before end_call.
 - **After:** same script: confirm → asks about link → sends on yes → "anything else?" → ends on "no". 6 turns, $0.023. (A manual check, not a measured eval; W3 will quantify.)
+
+---
+### 2026-11-28 · Project renamed to SettleAI
+- **Decision:** product name SettleAI; GitHub repo `ankur285/settleAI` (private). Code identifiers (e.g. `CollectionsAgent`) keep functional names.

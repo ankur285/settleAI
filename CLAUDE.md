@@ -1,4 +1,4 @@
-# Collections Agent — project instructions
+# SettleAI — project instructions
 
 Portfolio MVP: AI collections agent for Indian lenders (RBI unified recovery rules, effective 1 Jan 2027).
 Weekends 1–3 are text/terminal only. No audio, STT, TTS, or UI.

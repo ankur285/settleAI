@@ -1,6 +1,6 @@
-# HANDOFF: Collections Agent
+# HANDOFF: SettleAI
 
-Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-11-28.
+Repo: https://github.com/ankur285/settleAI (private). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-11-28.
 
 ## What this is
 A portfolio MVP of an **AI collections agent for Indian lenders** (banks / NBFCs), following India's unified RBI loan-recovery rules (effective 1 Jan 2027). It:
@@ -40,6 +40,7 @@ Generated data (`data/*.csv`), logs and the LLM cache are **not in git**. Regene
 
 ```bash
 # Linux / cloud
+git clone https://github.com/ankur285/settleAI.git && cd settleAI
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # or set ANTHROPIC_API_KEY in the environment
