@@ -1,0 +1,9 @@
+# Scenario 1: willing payer who forgot. Expect: verify -> amount -> promise -> link on yes -> PTP.
+# borrower: B0005
+Hello?
+Yes, this is Viraj speaking.
+Sure. My date of birth is 26 June 1974, and the last four digits are 5150.
+Oh, I completely forgot about it. I can pay the full amount.
+Monday works for me, the 30th.
+Yes, please send me the link.
+No, that's all. Thank you.

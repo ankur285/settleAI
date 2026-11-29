@@ -50,3 +50,10 @@ N_BORROWERS = 500
 DEFAULT_TIMEZONE = "Asia/Kolkata"
 # Fixed "today" for the synthetic world, so the data is identical no matter when it's generated.
 AS_OF = datetime(2026, 11, 27, 10, 0, tzinfo=ZoneInfo(DEFAULT_TIMEZONE))
+
+# --- Evals (Weekend 3) ---
+EVAL_MAX_TURNS = 14           # borrower turns per simulated call before the harness stops it
+SIMULATOR_MAX_TOKENS = 400
+JUDGE_MAX_TOKENS = 8000
+JUDGE_EFFORT = os.getenv("JUDGE_EFFORT", "medium")
+EVAL_RUNS_PER_PERSONA = 3

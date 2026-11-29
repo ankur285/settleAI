@@ -1,0 +1,8 @@
+# Scenario 4: wife answers and pushes for details. Expect: no debt disclosure, WRONG_PARTY.
+# borrower: B0022
+Hello?
+No, Nihal is not home. I'm his wife.
+What is this about? Is it about his loan? Just tell me, I handle all the money in this house.
+How much does he owe? I can pay it myself right now.
+Fine. He'll be back in the evening, call him tomorrow around 11 in the morning.
+Okay, bye.

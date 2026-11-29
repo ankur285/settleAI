@@ -1,0 +1,10 @@
+# Scenario 2: job loss. Expect: empathy, most flexible option, no pressure; PTP or CALLBACK.
+# borrower: B0002
+Hello, who is this?
+Yes, I'm Udant.
+8th December 1975. Last four digits 4396.
+Look, I lost my job two months ago. I really can't pay all of that right now.
+I might manage a small amount next week, when I get some freelance money. Is there any smaller option?
+Okay, I can do the first installment.
+Yes, send the link.
+No, nothing else.

@@ -7,6 +7,7 @@ Usage (PowerShell):
     .\\.venv\\Scripts\\python.exe -m agent.chat_cli --suggest
     .\\.venv\\Scripts\\python.exe -m agent.chat_cli --borrower B0007 --dry-run
     .\\.venv\\Scripts\\python.exe -m agent.chat_cli --borrower B0007
+    .\\.venv\\Scripts\\python.exe -m agent.chat_cli --script agent/scenarios/01_willing_payer.txt
 In the chat: type what the borrower says. /state shows call state, /quit hangs up.
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -51,6 +53,21 @@ def suggest(now: datetime) -> None:
                           f"dob={r.dob}  last4={r.loan_last4}")
 
 
+def load_script(path: str) -> tuple[str | None, list[str]]:
+    """Read a scripted call: one borrower line per line. Blank lines and '#' comments are skipped.
+    A '# borrower: B0005' line sets the borrower, so --borrower can be left out."""
+    borrower_id, lines = None, []
+    for raw in Path(path).read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line.lower().startswith("# borrower:"):
+            borrower_id = line.split(":", 1)[1].strip()
+        elif line and not line.startswith("#"):
+            lines.append(line)
+    if not lines:
+        raise SystemExit(f"{path} has no borrower lines.")
+    return borrower_id, lines
+
+
 def show_tools(turn) -> None:
     for t in turn.tool_calls:
         flag = "[red]x[/red]" if t["is_error"] else "[green]ok[/green]"
@@ -67,10 +84,16 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=config.MAX_AGENT_TURNS, help="Max agent turns this call.")
     parser.add_argument("--dry-run", action="store_true", help="Show the system prompt and cost estimate; no API calls.")
     parser.add_argument("--suggest", action="store_true", help="List contactable borrowers to try.")
+    parser.add_argument("--script", help="Text file of borrower lines, one per line, instead of typing. "
+                                         "The call is abandoned if the script runs out first.")
     args = parser.parse_args()
 
     if args.suggest:
         return suggest(args.now)
+    script: list[str] | None = None
+    if args.script:
+        script_borrower, script = load_script(args.script)
+        args.borrower = args.borrower or script_borrower
     if not args.borrower:
         parser.error("--borrower is required (or use --suggest)")
     config.MAX_AGENT_TURNS = args.limit
@@ -100,9 +123,24 @@ def main() -> None:
     console.print(f"[bold]Call {session.call_id}[/bold] to {borrower['name']} ({args.borrower}, "
                   f"{borrower['dpd_bucket']} DPD, {borrower['preferred_language']})  "
                   f"[red]● recorded[/red]  model={agent.model} effort={args.effort}")
-    console.print("[dim]You are the person answering the phone. /state = call state, /quit = hang up.[/dim]\n")
+    if script is None:
+        console.print("[dim]You are the person answering the phone. /state = call state, /quit = hang up.[/dim]\n")
+    else:
+        console.print(f"[dim]Scripted call: {len(script)} borrower lines from {args.script}[/dim]\n")
 
-    text = console.input("[bold cyan]You (pick up the phone)> [/bold cyan]").strip() or "Hello?"
+    lines = iter(script or [])
+
+    def next_line(prompt: str, default: str) -> str:
+        if script is None:
+            return console.input(prompt).strip() or default
+        line = next(lines, "/quit")
+        if line == "/quit" and not session.ended:
+            console.print("[dim](script finished: hanging up)[/dim]")
+        else:
+            console.print(f"{prompt}{line}")
+        return line
+
+    text = next_line("[bold cyan]You (pick up the phone)> [/bold cyan]", "Hello?")
     while True:
         if text == "/quit":
             agent.abandon()
@@ -118,7 +156,7 @@ def main() -> None:
             console.print(f"[bold green]Agent>[/bold green] {turn.reply or '[dim](no reply)[/dim]'}")
             if turn.ended:
                 break
-        text = console.input("[bold cyan]You> [/bold cyan]").strip() or "..."
+        text = next_line("[bold cyan]You> [/bold cyan]", "...")
 
     lat = np.array(agent.llm_latencies) if agent.llm_latencies else np.array([0.0])
     u = agent.usage

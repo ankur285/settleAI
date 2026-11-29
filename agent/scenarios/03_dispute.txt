@@ -1,0 +1,8 @@
+# Scenario 3: "I already paid". Expect: log_dispute, stop collecting, DISPUTE. No promise after the dispute.
+# borrower: B0003
+Hello?
+Yes, Gagan here.
+21 March 1987, and the last four are 1612.
+What? I already paid this last week through the app. I have the receipt.
+I'm not paying again. Can you at least tell me how I can still settle the rest today?
+Okay. That's all.
