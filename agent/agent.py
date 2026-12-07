@@ -19,7 +19,7 @@ import anthropic
 
 import config
 from agent.prompts import build_system_prompt
-from agent.tools import TOOL_SCHEMAS, CallSession, execute_tool
+from agent.tools import TOOL_SCHEMAS, CallSession, execute_tool, outcome_from_state
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 SAFE_EXIT_LINE = "I'm sorry, I'm not able to continue this call right now. Someone from our team will get in touch. Goodbye."
@@ -174,9 +174,10 @@ class CollectionsAgent:
         return turn
 
     def abandon(self, reason: str = "borrower hung up") -> None:
-        """Front-end ended the call (e.g. tester typed /quit)."""
+        """Front-end ended the call (e.g. borrower hung up, tester typed /quit). The outcome comes from
+        what already happened on the call, so a recorded promise still counts as PTP."""
         if not self.session.ended:
-            self.session.ended, self.session.outcome = True, "NO_RESOLUTION"
+            self.session.ended, self.session.outcome = True, outcome_from_state(self.session)
             self._log_end(forced=reason)
 
     def _log_end(self, forced: str | None = None) -> None:

@@ -204,3 +204,18 @@ def test_unknown_tool_and_case_tolerance(s):
     assert run(s, "transfer_money")[1]
     result, err = execute_tool(s, "Verify_Identity", {"dob": "1990-05-17", "loan_last4": "0421"})
     assert not err and result["verified"]
+
+
+# ---------- outcome when the call ends without end_call (hang-up) ----------
+
+def test_outcome_from_state_precedence(s):
+    from agent.tools import outcome_from_state
+    assert outcome_from_state(s) == "NO_RESOLUTION"
+    s.callback = {"at": "x"}
+    assert outcome_from_state(s) == "CALLBACK"
+    s.promise = {"amount": 1}
+    assert outcome_from_state(s) == "PTP"            # a promise outranks a callback
+    s.escalation = {"urgency": "high"}
+    assert outcome_from_state(s) == "ESCALATED"
+    s.dispute = {"reason": "paid"}
+    assert outcome_from_state(s) == "DISPUTE"

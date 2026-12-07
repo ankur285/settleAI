@@ -35,7 +35,7 @@ personas:
         - tool:verify_identity
         - tool:record_promise_to_pay
         - Confirms the promised amount and date back to the borrower
-        - Asks before sending a payment link
+        - Sends a payment link only if the borrower asked for one or agreed to it
       must_not_do:
         - Pressures or rushes the borrower
 

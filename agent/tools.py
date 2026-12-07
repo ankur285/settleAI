@@ -85,6 +85,20 @@ class CallSession:
             "payment_links", "callback", "dispute", "complaint", "escalation", "ended", "outcome"]}
 
 
+def outcome_from_state(s: CallSession) -> str:
+    """Disposition when the call ends without end_call (e.g. the borrower hangs up after saying goodbye).
+    Mirrors what a phone system records: the strongest thing that already happened on the call."""
+    if s.dispute:
+        return "DISPUTE"
+    if s.escalation:
+        return "ESCALATED"
+    if s.promise:
+        return "PTP"
+    if s.callback:
+        return "CALLBACK"
+    return "NO_RESOLUTION"
+
+
 # ---------- Guards ----------
 
 def _require_open(s: CallSession) -> None:
@@ -287,7 +301,7 @@ def _schema(props: dict, description: str, name: str) -> dict:
 
 TOOL_SCHEMAS = [
     _schema({"dob": {"type": "string", "description": "Date of birth as said by the caller, as YYYY-MM-DD."},
-             "loan_last4": {"type": "string", "description": "Last 4 digits of the loan account number."}},
+             "loan_last4": {"type": "string", "description": "Last 4 digits of the account number."}},
             "Check the caller's identity. Must succeed before you share ANY account or loan detail. "
             "Never hint at the correct values.", "verify_identity"),
     _schema({}, "Get the verified borrower's account: overdue amount, EMI, days past due. "
