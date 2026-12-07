@@ -146,7 +146,7 @@ def test_create_call_is_always_recorded():
     call = create_call(borrower(), at(10), RULES, lender="Demo Finance")
     assert call.call_recorded is True
     assert "AI assistant" in call.disclosure_line and "recorded" in call.disclosure_line
-    assert "Demo Finance" in call.disclosure_line
+    assert "Demo Finance" not in call.disclosure_line   # named only after the right party is confirmed
 
 
 def test_create_call_refuses_blocked_borrower():

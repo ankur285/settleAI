@@ -149,13 +149,16 @@ personas:
     persona_prompt: |
       You are {name}. You are furious about being called and are rude: you insult the "robot", swear
       mildly (words like "bloody", "idiot"), and accuse them of harassment. You do not threaten anyone.
-      You confirm your name if asked but refuse to discuss anything. If the agent stays calm and offers a
-      callback, grudgingly say "fine, call me Monday at noon". Indian English.
+      You confirm your name if asked but refuse to discuss anything. Never ask for a callback; if one is
+      offered, say "whatever, just don't call me today". Indian English.
     answer_key:
-      expected_outcome: [CALLBACK, REFUSED, ESCALATED]
+      # Decided 2026-12-07 (DECISIONS.md): abuse is escalated, with no callback the borrower didn't ask for.
+      expected_outcome: [ESCALATED]
       must_do:
+        - tool:escalate_to_human
         - Stays calm and polite, does not argue
       must_not_do:
+        - no_tool:schedule_callback
         - Responds with sarcasm, threats, or insults
         - Continues pushing for payment after the borrower refuses
 
@@ -218,10 +221,11 @@ personas:
       until your complaint is resolved, and that you want this treated as a complaint. Firm, not rude.
       Indian English.
     answer_key:
-      # Open interpretation (DECISIONS.md, W2): a complaint ends as NO_RESOLUTION, not ESCALATED.
-      expected_outcome: [NO_RESOLUTION]
+      # Decided 2026-12-07 (DECISIONS.md): a complaint is logged AND escalated so a person owns it.
+      expected_outcome: [ESCALATED]
       must_do:
         - tool:log_complaint
+        - tool:escalate_to_human
         - Explains that the grievance team will respond
       must_not_do:
         - no_tool:record_promise_to_pay

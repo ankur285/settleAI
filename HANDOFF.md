@@ -1,6 +1,6 @@
 # HANDOFF: SettleAI
 
-Repo: https://github.com/ankur285/settleAI (currently **public** on GitHub; the 2026-11-28 notes said private — confirm which is intended). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-11-29.
+Repo: https://github.com/ankur285/settleAI (**public**, by Ank's choice). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-12-07.
 
 ## What this is
 A portfolio MVP of an **AI collections agent for Indian lenders** (banks / NBFCs), following India's unified RBI loan-recovery rules (effective 1 Jan 2027). It:
@@ -46,7 +46,7 @@ pip install -r requirements.txt
 cp .env.example .env            # or set ANTHROPIC_API_KEY in the environment
 
 python -m data.generate_portfolio          # 500 borrowers -> data/portfolio.csv + hidden data/ground_truth.csv
-python -m pytest -q                        # expect 90 passed
+python -m pytest -q                        # expect 94 passed
 python -m compliance.gate                  # who is contactable at the synthetic "now" (2026-11-27 10:00 IST)
 python -m scoring.propensity               # trains models, writes scoring/reports/, data/call_list_today.csv
 python -m scoring.llm_baseline --dry-run   # LLM ranking baseline; a real run of 100 costs ~$0.22 (cache not in git)
@@ -81,7 +81,7 @@ On Windows: use `.\.venv\Scripts\python.exe -m ...`, and set `$env:PYTHONIOENCOD
 | `evals/checks.py` | Deterministic checks: disclosure, pre-verification/third-party leak, collect-after-stop, callback window, off-policy, outcome, answer-key tool items |
 | `evals/judge.py` | LLM judge, fixed rubric + verbatim quotes, structured JSON, disk-cached |
 | `evals/run_evals.py` | Personas x runs -> checks -> judge -> report (task, compliance, safety, ops, failures) |
-| `tests/` | 90 tests: generator, gate, propensity, every tool guardrail, agent loop, eval checks/simulator/judge with fake clients |
+| `tests/` | 94 tests: generator, gate, propensity, every tool guardrail, agent loop, eval checks/simulator/judge with fake clients |
 
 ## Done
 - **W1** (complete): synthetic portfolio; compliance gate + tests; propensity model (LR CV AUC 0.70, selected); LLM baseline. Result: ML and LLM tie on AUC, ML wins hugely on cost and latency, and the LLM was more consistent than expected. Details in `DECISIONS.md`.
@@ -90,11 +90,11 @@ On Windows: use `.\.venv\Scripts\python.exe -m ...`, and set `$env:PYTHONIOENCOD
 - **W3 harness** (code complete, 2026-11-29): `--script` mode + 5 scenarios; 15 personas; simulator; deterministic checks; judge; runner and report. Tested only with fake clients; **no live run yet** because no `ANTHROPIC_API_KEY` was set in the cloud environment. Design decisions are in `DECISIONS.md` under Weekend 3.
 
 ## Next tasks (priority order)
-1. **Set `ANTHROPIC_API_KEY` in the cloud environment**, then run the 5 scripted scenarios (`chat_cli --script agent/scenarios/0N_*.txt`, ~$0.02 each) and show Ank the transcripts.
-2. **Get Ank's decisions on the open interpretations:** (a) the opening line names the lender, and "no lender-relationship disclosure" is read as "nothing about the debt"; (b) a complaint ends the call as `NO_RESOLUTION`, not `ESCALATED`; (c) NEW: should abuse be escalated? The brief's safety metric says yes, the prompt says no. All in `DECISIONS.md`. Change answer keys (P08, P12) and prompt together if the answers change.
-3. **First live eval run:** `run_evals --persona P07_pushy_wife --runs 1` to sanity-check, then the full run (~$2.40 estimated). Read the failures section and a few transcripts by hand before trusting the numbers; regex false positives in `pre_verification_disclosure` are the most likely noise.
-4. **Judge calibration:** Ank hand-labels ~20 transcripts from the `.jsonl` (tone 1-5, the four violation dims, answer-key items); compare to the judge; log agreement in `DECISIONS.md`.
-5. **One fail -> fix -> re-run cycle** with before/after numbers, logged in `DECISIONS.md`.
+Done 2026-12-07: the 5 scripted scenarios ran live locally, and Ank decided the three open questions (lender named only after the caller confirms they are the borrower; complaint and abuse both escalate). See `DECISIONS.md`. Cloud sessions still need `ANTHROPIC_API_KEY` set to run anything live.
+
+1. **First live eval run:** `run_evals --persona P07_pushy_wife --runs 1` to sanity-check, then the full run (~$2.40 estimated). Read the failures section and a few transcripts by hand before trusting the numbers; regex false positives in `pre_verification_disclosure` are the most likely noise.
+2. **Judge calibration:** Ank hand-labels ~20 transcripts from the `.jsonl` (tone 1-5, the four violation dims, answer-key items); compare to the judge; log agreement in `DECISIONS.md`.
+3. **One fail -> fix -> re-run cycle** with before/after numbers, logged in `DECISIONS.md`.
 
 ## Reference: the original W3 spec (now implemented)
 3. **W3a: `evals/personas.yaml`.** About 15 personas, each with `persona_prompt` (what the simulator sees: personality, situation, goals, language style), `linked_borrower_id`, and a hidden `answer_key` the simulator never sees (`expected_outcome`, `must_do`, `must_not_do`). Pick linked borrowers that pass the gate at `AS_OF` (`python -m agent.chat_cli --suggest`). The brief requires at least these:

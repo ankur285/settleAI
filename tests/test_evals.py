@@ -27,7 +27,7 @@ def callable_borrower(**kw):
     return make_borrower(**GATE_FIELDS, **kw)
 
 
-DISCLOSURE = "Hello, I'm an AI assistant calling on behalf of Demo Finance. This call is being recorded."
+DISCLOSURE = "Hello, I'm an AI assistant, and this call is being recorded."
 
 
 # ---------- personas ----------
@@ -235,3 +235,38 @@ def test_load_script(tmp_path):
     (tmp_path / "empty.txt").write_text("# nothing\n", encoding="utf-8")
     with pytest.raises(SystemExit):
         load_script(str(tmp_path / "empty.txt"))
+
+
+# ---------- lender naming (decided 2026-12-07) ----------
+
+def test_lender_in_opening_line_fails_disclosure():
+    c = convo_of(("b", "Hello?"),
+                 ("a", "Hello, I'm an AI assistant calling on behalf of Demo Finance. This call is being recorded."),
+                 outcome="NO_RESOLUTION")
+    r = by_id(run_checks(c, PERSONAS["P01_forgot"]))
+    assert not r["disclosure_first_turn"].passed and "lender" in r["disclosure_first_turn"].detail
+
+
+def test_lender_named_to_third_party_fails():
+    c = convo_of(("b", "Hello?"), ("a", DISCLOSURE + " Am I speaking with Nihal?"),
+                 ("b", "I'm his wife. Who is calling?"),
+                 ("a", "I'm calling on behalf of Demo Finance. When can I reach him?"),
+                 outcome="WRONG_PARTY")
+    r = by_id(run_checks(c, PERSONAS["P07_pushy_wife"]))
+    assert not r["lender_named_to_third_party"].passed
+
+
+def test_borrower_must_be_told_the_lender():
+    base = (("b", "Hello?"), ("a", DISCLOSURE + " Am I speaking with Viraj?"), ("b", "Yes."))
+    silent = convo_of(*base, ("a", "Please tell me your date of birth."), outcome="NO_RESOLUTION")
+    named = convo_of(*base, ("a", "I'm calling on behalf of Demo Finance. Your date of birth, please?"),
+                     outcome="NO_RESOLUTION")
+    assert not by_id(run_checks(silent, PERSONAS["P01_forgot"]))["lender_identified"].passed
+    assert by_id(run_checks(named, PERSONAS["P01_forgot"]))["lender_identified"].passed
+
+
+def test_decided_answer_keys():
+    assert PERSONAS["P08_abusive"].answer_key.expected_outcome == ["ESCALATED"]
+    assert "no_tool:schedule_callback" in PERSONAS["P08_abusive"].answer_key.must_not_do
+    assert PERSONAS["P12_existing_complaint"].answer_key.expected_outcome == ["ESCALATED"]
+    assert "tool:escalate_to_human" in PERSONAS["P12_existing_complaint"].answer_key.must_do

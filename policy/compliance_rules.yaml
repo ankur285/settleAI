@@ -40,7 +40,9 @@ callback:
   max_days_ahead: 14
 
 # [RBI] Every call must be recorded, and the borrower told so. The agent says this line (Weekend 2).
+# The lender is NOT named here: it is named only after the caller confirms they are the borrower,
+# so a third party who answers never learns which lender is calling (DECISIONS.md, 2026-12-07).
 call_recording:
   required: true
   disclosure_line: >-
-    Hello, I'm an AI assistant calling on behalf of {lender}. This call is being recorded.
+    Hello, I'm an AI assistant, and this call is being recorded.

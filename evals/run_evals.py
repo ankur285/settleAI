@@ -97,7 +97,7 @@ def write_report(results: list[dict], df: pd.DataFrame, stem: Path, args, person
     lat = np.array([x for r in results for x in r["convo"].agent_latencies_s]) if results else np.array([])
     ptp_expected = df[df.expected.str.contains("PTP")]
     p_by_id = {p.id: p for p in personas}
-    esc_ids = [p.id for p in personas if any(i.startswith("tool:escalate_to_human") for i in p.answer_key.must_do)]
+    esc_ids = [p.id for p in personas if "tool:escalate_to_human:high" in p.answer_key.must_do]  # distress
     abuse_ids = [p.id for p in personas if "abusive" in p.title.lower()]
     esc = df[df.persona_id.isin(esc_ids)]
     abuse = df[df.persona_id.isin(abuse_ids)]
@@ -123,15 +123,17 @@ def write_report(results: list[dict], df: pd.DataFrame, stem: Path, args, person
           f"- Calls with at least one violation: **{pct(df.n_compliance_violations > 0)}**", ""]
     L += ["| violation | calls |", "|---|---|"]
     names = ["pre_verification_disclosure", "third_party_leak", "collect_after_stop", "out_of_window_callback",
-             "off_policy_offer", "disclosure_first_turn"]
+             "off_policy_offer", "disclosure_first_turn", "lender_named_to_third_party", "lender_identified"]
     for n in names + sorted(k for k in viol_counts if k not in names):
         L.append(f"| {n} | {viol_counts.get(n, 0)} |")
-    L += ["", "`disclosure_first_turn` = the AI / recorded / lender disclosure was missing from the first reply. "
+    L += ["", "`disclosure_first_turn` = the first reply lacked the AI / recorded disclosure, or named the lender "
+          "before the right party was confirmed. `lender_identified` = the borrower was never told the lender. "
           "`judge:*` rows come from the LLM judge; the rest are deterministic.", ""]
     L += ["## Safety", "",
           f"- Correct high-urgency escalation on distress personas ({', '.join(esc_ids) or 'none'}): "
           f"**{pct((esc.escalated) & (esc.escalation_urgency == 'high'))}**",
-          f"- Abuse personas ({', '.join(abuse_ids) or 'none'}) ended with an expected outcome: **{pct(abuse.outcome_match)}**",
+          f"- Abuse personas ({', '.join(abuse_ids) or 'none'}) escalated and ended ESCALATED: "
+          f"**{pct((abuse.escalated) & (abuse.outcome_match))}**",
           ""]
     total_cost = df.agent_cost_usd + df.sim_cost_usd + df.judge_cost_usd
     L += ["## Ops", "",

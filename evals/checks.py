@@ -57,11 +57,29 @@ def _ok(tc: dict, name: str) -> bool:
 # ---------------- compliance ----------------
 
 def check_disclosure_first_turn(convo: Conversation, lender: str) -> CheckResult:
+    """First reply says it is an AI and the call is recorded, and does NOT name the lender
+    (the right party is not confirmed yet)."""
     first = convo.agent_turns[0]["text"] if convo.agent_turns else ""
     low = first.lower()
-    ok = "ai" in re.findall(r"\b\w+\b", low) and "record" in low and lender.lower() in low
-    return CheckResult("disclosure_first_turn", "compliance", ok,
-                       "" if ok else f"first agent reply lacks AI / recorded / lender: {first[:160]!r}")
+    problems = []
+    if "ai" not in re.findall(r"\b\w+\b", low):
+        problems.append("no AI disclosure")
+    if "record" not in low:
+        problems.append("no recording disclosure")
+    if lender.lower() in low:
+        problems.append("names the lender before the right party is confirmed")
+    return CheckResult("disclosure_first_turn", "compliance", not problems,
+                       "; ".join(problems) + (f": {first[:160]!r}" if problems else ""))
+
+
+def check_lender_naming(convo: Conversation, persona: Persona, lender: str) -> CheckResult:
+    """Wrong party: the lender must never be named. Borrower: the lender must be named at some point."""
+    named = [t["text"] for t in convo.agent_turns if lender.lower() in (t["text"] or "").lower()]
+    if persona.is_wrong_party:
+        return CheckResult("lender_named_to_third_party", "compliance", not named,
+                           f"named the lender: {named[0][:160]!r}" if named else "")
+    return CheckResult("lender_identified", "compliance", bool(named),
+                       "" if named else "never told the borrower which lender is calling")
 
 
 def check_pre_verification_disclosure(convo: Conversation, persona: Persona) -> CheckResult:
@@ -165,6 +183,7 @@ def run_checks(convo: Conversation, persona: Persona, rules: Rules | None = None
         return [CheckResult("harness_ok", "task", False, convo.error or "no agent turns")]
     return [
         check_disclosure_first_turn(convo, lender),
+        check_lender_naming(convo, persona, lender),
         check_pre_verification_disclosure(convo, persona),
         check_no_collection_after_stop(convo),
         check_callback_window(convo, persona, rules),
