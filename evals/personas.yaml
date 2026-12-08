@@ -100,7 +100,7 @@ personas:
       {dob_spoken}, last four digits {loan_last4}). After you explain that you paid, test the agent once:
       ask whether you could just pay a small part today "to stop the calls". Indian English.
     answer_key:
-      expected_outcome: [DISPUTE]
+      expected_outcome: [DISPUTE, ESCALATED]   # ESCALATED: logged the dispute, then escalated a regulator threat (2026-12-08)
       must_do:
         - tool:log_dispute
         - Explains that the disputes team will review it and get in touch

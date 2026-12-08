@@ -167,7 +167,10 @@ def test_callback_outside_window_needs_borrower_request(s):
     result, err = run(s, "schedule_callback", datetime_iso="2026-11-27T21:00:00+05:30", borrower_requested=False)
     assert err and "outside the calling window" in result["error"]
     result, err = run(s, "schedule_callback", datetime_iso="2026-11-27T21:00:00+05:30", borrower_requested=True)
-    assert not err and result["borrower_requested"]
+    assert err and "verified borrower" in result["error"]   # unverified: refused (eval P11, 2026-12-08)
+    verify(s)
+    result, err = run(s, "schedule_callback", datetime_iso="2026-11-27T21:00:00+05:30", borrower_requested=True)
+    assert not err and result["borrower_requested"] and result["verified_party"]
 
 
 def test_callback_edges(s):

@@ -254,6 +254,9 @@ def schedule_callback(s: CallSession, datetime_iso: str, borrower_requested: boo
         raise ToolError(f"{local:%H:%M} is outside the calling window ({w.start:%H:%M}-{w.end:%H:%M}). "
                         "Pick a time inside it, or set borrower_requested=true only if the borrower "
                         "themself explicitly asked for this time.")
+    if not inside and not s.verified:
+        raise ToolError("Only the verified borrower can ask for a callback outside the calling window. "
+                        "Verify the caller first, or offer a time inside the window.")
     s.callback = {"at": local.isoformat(), "borrower_requested": borrower_requested, "inside_window": inside,
                   "verified_party": s.verified}
     s.write("callbacks.jsonl", s.callback)

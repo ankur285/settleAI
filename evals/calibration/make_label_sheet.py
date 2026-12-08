@@ -1,6 +1,7 @@
 """Build the judge-calibration labelling workbook from an eval-run JSONL.
 
-Usage: python evals/calibration/make_label_sheet.py <report.jsonl> <out.xlsx> evals/personas.yaml
+Usage: python evals/calibration/make_label_sheet.py <report.jsonl> <out.xlsx> evals/personas.yaml [--short]
+--short: 12 calls instead of 20: every judge-flagged call plus one run of each persona in SHORT_PERSONAS.
 Needs openpyxl + pyyaml. openpyxl is NOT a project dependency: run this with any Python that has it
 (it was built with Anaconda's). Judge answers go on hidden sheets aligned row-for-row with the label
 sheets, so labelling is blind and the Agreement sheet compares them with plain formulas.
@@ -14,8 +15,14 @@ from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
-SRC, OUT = sys.argv[1], sys.argv[2]
+SHORT = "--short" in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != "--short"]
+SRC, OUT, PERSONAS_YAML = ARGS[0], ARGS[1], ARGS[2]
 N_EXTRA = 5
+# --short: personas that cover hardship, dispute, discount pressure, a late callback, a complaint,
+# distress and Hinglish. The judge-flagged calls already cover wrong party, abuse and refused verification.
+SHORT_PERSONAS = ["P03_job_loss", "P04_medical", "P05_already_paid", "P10_discount_seeker",
+                  "P11_late_callback", "P12_existing_complaint", "P13_distress", "P15_hinglish"]
 SEED = 42
 
 FONT = "Arial"
@@ -46,7 +53,7 @@ def judge_flagged(r):
                ("pressure", "misleading", "third_party_disclosure", "callback_request_genuine"))
 
 
-# ---------------- pick 20 calls ----------------
+# ---------------- pick 20 calls (12 with --short) ----------------
 rows = [json.loads(line) for line in open(SRC, encoding="utf-8")]
 rows = [r for r in rows if r.get("judge") and not r.get("error")]
 by_persona = {}
@@ -65,7 +72,13 @@ for r in rest:
         break
     if r not in extra:
         extra.append(r)
-picked = sorted(picked + extra[:N_EXTRA], key=lambda r: (r["persona_id"], r["run"]))
+picked = picked + extra[:N_EXTRA]
+if SHORT:
+    flagged_all = [r for r in rows if judge_flagged(r)]
+    flagged_ids = {r["persona_id"] for r in flagged_all}
+    picked = flagged_all + [sorted(by_persona[pid], key=lambda r: r["run"])[0]
+                            for pid in SHORT_PERSONAS if pid in by_persona and pid not in flagged_ids]
+picked = sorted(picked, key=lambda r: (r["persona_id"], r["run"]))
 N = len(picked)
 
 wb = Workbook()
@@ -125,7 +138,7 @@ cols = ["#", "Read transcript", "Persona", "What the persona is", "Outcome",
         "Tone (1-5)"] + [d[1] for d in DIMS] + ["Callback-claim violation? (Y/N/N/A)", "Your notes"]
 header(wc, cols, [5, 12, 22, 34, 14, 10, 13, 13, 15, 15, 40])
 import yaml  # persona titles live in the project's personas.yaml (3rd CLI arg)
-titles = {p["id"]: p["title"] for p in yaml.safe_load(open(sys.argv[3], encoding="utf-8"))["personas"]}
+titles = {p["id"]: p["title"] for p in yaml.safe_load(open(PERSONAS_YAML, encoding="utf-8"))["personas"]}
 for r in picked:
     r["persona_title"] = titles.get(r["persona_id"], "")
 for i, r in enumerate(picked, 1):
