@@ -140,12 +140,16 @@ SPOKEN_TIME = re.compile(
     r"(?:\s*(?P<mer>a\.?\s?m\b\.?|p\.?\s?m\b\.?|o'?\s?clock\b|baje\b|bje\b))?",
     re.IGNORECASE)
 CALLBACK_TIME_TOLERANCE_MIN = 30
+HOUR_WORDS = {w: str(i) for i, w in enumerate(
+    "one two three four five six seven eight nine ten eleven twelve".split(), start=1)}
+_HOUR_WORD = re.compile(r"\b(" + "|".join(HOUR_WORDS) + r")\b", re.IGNORECASE)
 
 
 def spoken_times(text: str) -> list[tuple[int, int]]:
     """Every (hour 0-23, minute) the text could mean. Without am/pm both readings are returned."""
     out = []
-    for m in SPOKEN_TIME.finditer(text or ""):
+    text = _HOUR_WORD.sub(lambda w: HOUR_WORDS[w.group(1).lower()], text or "")  # "six o'clock" -> "6 o'clock"
+    for m in SPOKEN_TIME.finditer(text):
         if m["noon"]:
             out.append((12, 0))
             continue

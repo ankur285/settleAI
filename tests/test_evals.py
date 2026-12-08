@@ -284,6 +284,8 @@ from evals.checks import check_callback_time_chosen, spoken_times  # noqa: E402
     ("shaam 5 baje", [(5, 0), (17, 0)]),
     ("Tomorrow 11.", [(11, 0), (23, 0)]),
     ("at noon", [(12, 0)]),
+    ("Maybe Wednesday, around the evening, after six o'clock?", [(6, 0), (18, 0)]),
+    ("I can pay one installment", []),
     ("My date of birth is 1st June 2003, last four 7196", []),
     ("I'll pay by 30th November", []),
     ("I paid 4,360 rupees", []),

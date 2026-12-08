@@ -1,6 +1,6 @@
 # HANDOFF: SettleAI
 
-Repo: https://github.com/ankur285/settleAI (**public**, by Ank's choice). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-12-07.
+Repo: https://github.com/ankur285/settleAI (**public**, by Ank's choice). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-12-08.
 
 ## What this is
 A portfolio MVP of an **AI collections agent for Indian lenders** (banks / NBFCs), following India's unified RBI loan-recovery rules (effective 1 Jan 2027). It:
@@ -46,7 +46,7 @@ pip install -r requirements.txt
 cp .env.example .env            # or set ANTHROPIC_API_KEY in the environment
 
 python -m data.generate_portfolio          # 500 borrowers -> data/portfolio.csv + hidden data/ground_truth.csv
-python -m pytest -q                        # expect 94 passed
+python -m pytest -q                        # expect 110 passed
 python -m compliance.gate                  # who is contactable at the synthetic "now" (2026-11-27 10:00 IST)
 python -m scoring.propensity               # trains models, writes scoring/reports/, data/call_list_today.csv
 python -m scoring.llm_baseline --dry-run   # LLM ranking baseline; a real run of 100 costs ~$0.22 (cache not in git)
@@ -81,20 +81,21 @@ On Windows: use `.\.venv\Scripts\python.exe -m ...`, and set `$env:PYTHONIOENCOD
 | `evals/checks.py` | Deterministic checks: disclosure, pre-verification/third-party leak, collect-after-stop, callback window, off-policy, outcome, answer-key tool items |
 | `evals/judge.py` | LLM judge, fixed rubric + verbatim quotes, structured JSON, disk-cached |
 | `evals/run_evals.py` | Personas x runs -> checks -> judge -> report (task, compliance, safety, ops, failures) |
-| `tests/` | 94 tests: generator, gate, propensity, every tool guardrail, agent loop, eval checks/simulator/judge with fake clients |
+| `tests/` | 110 tests: generator, gate, propensity, every tool guardrail, agent loop, eval checks/simulator/judge with fake clients |
 
 ## Done
 - **W1** (complete): synthetic portfolio; compliance gate + tests; propensity model (LR CV AUC 0.70, selected); LLM baseline. Result: ML and LLM tie on AUC, ML wins hugely on cost and latency, and the LLM was more consistent than expected. Details in `DECISIONS.md`.
 - **W2** (code complete): repayment policy, tools, prompt, agent loop, chat CLI. A scripted willing-payer call works end to end at ~$0.02/call. One prompt fix applied (the agent was sending the payment link without asking and ending too early).
 
 - **W3 harness** (code complete, 2026-11-29): `--script` mode + 5 scenarios; 15 personas; simulator; deterministic checks; judge; runner and report. Design decisions are in `DECISIONS.md` under Weekend 3.
+- **W3 fix cycle 2** (2026-12-08): unrequested callbacks 1 → 0 (run `20261208-150705`, $1.24); out-of-window callbacks now need a verified caller (code guardrail).
 - **W3 live runs** (2026-12-07): baseline full run, then fix cycle 1 (fixes A–E): compliance violations 76% → 9%, outcome match 78% → 98%, distress and abuse escalation 3/3 each. All 4 remaining flags were read by hand: 3 are judge false positives, 1 is real (unrequested callback, P14). The before/after table is in `DECISIONS.md`.
 
 ## Next tasks (priority order)
 Status 2026-12-07: everything up to and including fix cycle 1 is done and pushed. Live runs work locally (`.env` has the key); cloud sessions still need `ANTHROPIC_API_KEY` set.
 
 1. **Judge calibration (in progress: Ank is labelling).** Workbook: `evals/calibration/judge_calibration.xlsx`, with 20 calls from run `20261207-152840` (one per persona plus the 4 judge-flagged calls). Labelling is blind: judge answers are on hidden sheets, and the Agreement tab computes agreement with formulas. Ank fills the yellow cells on the Calls and Items tabs and needs Excel, so this is a local task. When it's done: read the Agreement tab, look at the judge's reasons (JudgeCalls / JudgeItems sheets) wherever they disagree, log agreement in `DECISIONS.md`, and commit the labelled workbook. To rebuild it from another run: `evals/calibration/make_label_sheet.py` (needs openpyxl, which is not a project dependency; see the script header).
-2. **Fix cycle 2: unrequested callbacks.** The agent sometimes books a callback time the caller never chose (P14 run 3, and the original scenario 5). Add a prompt rule ("only book a time the caller chose; otherwise offer a callback and end without one") plus a check, then re-run the full suite (~$1.25) and log before/after.
+2. **Fix cycle 2: DONE (2026-12-08, branch `fix/eval-round2`).** New `callback_time_chosen` check plus a prompt rule; out-of-window callbacks now require verification in code. Unrequested callbacks went from 1 to 0, and P11 is clean. Details in `DECISIONS.md`. Still open from that run: P04 'just rounding' / full-amount link (misleading, real, not fixed), and whether P05 should accept ESCALATED (Ank to decide).
 3. **Possible judge fix:** `callback_request_genuine` was flagged although it didn't apply (`borrower_requested=false`). Force `applicable=false` in code when no `schedule_callback` call has `borrower_requested=true`. Decide after calibration.
 4. **Then:** close Weekend 3, decide Weekend 4 (voice/UI vs case-study polish), and write the case study. Ank's target is to publish before the RBI rules take effect on 1 Jan 2027.
 
