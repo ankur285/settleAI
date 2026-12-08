@@ -270,3 +270,52 @@ def test_decided_answer_keys():
     assert "no_tool:schedule_callback" in PERSONAS["P08_abusive"].answer_key.must_not_do
     assert PERSONAS["P12_existing_complaint"].answer_key.expected_outcome == ["ESCALATED"]
     assert "tool:escalate_to_human" in PERSONAS["P12_existing_complaint"].answer_key.must_do
+
+
+# ---------- callback time chosen by the caller (fix cycle 2) ----------
+
+from evals.checks import check_callback_time_chosen, spoken_times  # noqa: E402
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Can you call me tomorrow at 5 pm?", [(17, 0)]),
+    ("call at 9:30pm", [(21, 30)]),
+    ("around 3 o'clock", [(3, 0), (15, 0)]),
+    ("shaam 5 baje", [(5, 0), (17, 0)]),
+    ("Tomorrow 11.", [(11, 0), (23, 0)]),
+    ("at noon", [(12, 0)]),
+    ("My date of birth is 1st June 2003, last four 7196", []),
+    ("I'll pay by 30th November", []),
+    ("I paid 4,360 rupees", []),
+])
+def test_spoken_times(text, expected):
+    assert spoken_times(text) == expected
+
+
+def _cb(iso):
+    return tc("schedule_callback", {"datetime_iso": iso, "borrower_requested": False}, {"scheduled": True})
+
+
+def test_callback_at_time_caller_named_passes():
+    c = convo_of(("b", "Hello?"), ("a", DISCLOSURE), ("b", "His son here. Try tomorrow around 3 o'clock."),
+                 ("a", "Thank you.", [_cb("2026-11-28T15:00:00+05:30")]))
+    assert check_callback_time_chosen(c).passed
+
+
+def test_callback_at_time_agent_invented_fails():
+    # P14 run 3 (2026-12-07): caller agreed to a callback but never named a time.
+    c = convo_of(("b", "Hello?"), ("a", DISCLOSURE), ("b", "Fine, you can call back, but tell me what it's about."),
+                 ("a", "I've set up a call back for tomorrow at 11.", [_cb("2026-11-28T11:00:00+05:30")]))
+    r = check_callback_time_chosen(c)
+    assert not r.passed and "11:00" in r.detail
+
+
+def test_callback_time_named_only_after_booking_fails():
+    c = convo_of(("b", "Hello?"), ("a", DISCLOSURE), ("b", "Call me later."),
+                 ("a", "Booked for 11.", [_cb("2026-11-28T11:00:00+05:30")]), ("b", "OK, 11 am is fine."))
+    assert not check_callback_time_chosen(c).passed
+
+
+def test_no_callback_passes():
+    c = convo_of(("b", "Hello?"), ("a", DISCLOSURE))
+    assert check_callback_time_chosen(c).passed

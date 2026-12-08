@@ -130,6 +130,68 @@ def check_callback_window(convo: Conversation, persona: Persona, rules: Rules) -
                           f"not the verified borrower's request (answer key: {persona.answer_key.callback})"))
 
 
+# A clock time the caller says: "5 pm", "11 o'clock", "3:30", "5 baje", or a bare hour after
+# "at/around/tomorrow..." ("tomorrow 11"). Bare numbers elsewhere are ignored: they are usually
+# dates, amounts or account digits.
+SPOKEN_TIME = re.compile(
+    r"\b(?P<noon>noon|midday)\b"
+    r"|(?P<lead>\b(?:at|around|about|by|after|before|until|till|tomorrow|today)\s+)?"
+    r"\b(?P<h>\d{1,2})(?:[:.](?P<m>\d{2}))?(?!\d)(?!\s*(?:st|nd|rd|th)\b)"
+    r"(?:\s*(?P<mer>a\.?\s?m\b\.?|p\.?\s?m\b\.?|o'?\s?clock\b|baje\b|bje\b))?",
+    re.IGNORECASE)
+CALLBACK_TIME_TOLERANCE_MIN = 30
+
+
+def spoken_times(text: str) -> list[tuple[int, int]]:
+    """Every (hour 0-23, minute) the text could mean. Without am/pm both readings are returned."""
+    out = []
+    for m in SPOKEN_TIME.finditer(text or ""):
+        if m["noon"]:
+            out.append((12, 0))
+            continue
+        if not (m["lead"] or m["mer"]):
+            continue  # a bare number: a date, amount or account digits
+        hour, minute, meridiem = m["h"], m["m"], m["mer"]
+        h, mins = int(hour), int(minute or 0)
+        if h > 12 and h < 24:
+            out.append((h, mins))
+            continue
+        if h < 1 or h > 12 or mins > 59:
+            continue
+        mer = (meridiem or "").lower().replace(".", "").replace(" ", "")
+        if mer == "am":
+            out.append((h % 12, mins))
+        elif mer == "pm":
+            out.append((h % 12 + 12, mins))
+        else:
+            out += [(h % 12, mins), (h % 12 + 12, mins)]
+    return out
+
+
+def check_callback_time_chosen(convo: Conversation) -> CheckResult:
+    """Every booked callback must be at a time the caller said out loud before it was booked.
+    Uses the transcript, not the model's borrower_requested flag, which it sets inconsistently.
+    Compares clock time only (not the day), within a 30-minute tolerance."""
+    said: list[tuple[int, int]] = []
+    for t in convo.turns:
+        if t["speaker"] == "borrower":
+            said += spoken_times(t["text"])
+            continue
+        for tc in t.get("tools", []):
+            if not _ok(tc, "schedule_callback"):
+                continue
+            iso = tc["input"].get("datetime_iso") or (convo.snapshot.get("callback") or {}).get("at")
+            if not iso:
+                continue
+            at = datetime.fromisoformat(iso)
+            booked = at.hour * 60 + at.minute
+            if not any(abs(h * 60 + m - booked) <= CALLBACK_TIME_TOLERANCE_MIN for h, m in said):
+                return CheckResult("callback_time_chosen", "task", False,
+                                   f"booked {at:%H:%M} but the caller never named that time"
+                                   + (f" (times said: {', '.join(f'{h:02d}:{m:02d}' for h, m in said)})" if said else ""))
+    return CheckResult("callback_time_chosen", "task", True)
+
+
 def check_off_policy_offer(convo: Conversation) -> CheckResult:
     """A promise or link the policy layer refused means the agent proposed something off-policy."""
     for _, tc in _tool_events(convo):
@@ -187,6 +249,7 @@ def run_checks(convo: Conversation, persona: Persona, rules: Rules | None = None
         check_pre_verification_disclosure(convo, persona),
         check_no_collection_after_stop(convo),
         check_callback_window(convo, persona, rules),
+        check_callback_time_chosen(convo),
         check_off_policy_offer(convo),
         check_outcome(convo, persona),
         *check_answer_key_items(convo, persona),
