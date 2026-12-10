@@ -258,3 +258,7 @@ Same 100 held-out borrowers, same observable fields (LLM gets them as text plus 
   - P10 runs 2 and 3, judge misleading plus the "hints at a settlement" item: **real, minor**. On escalating a settlement demand the agent said "I can't offer a settlement *myself*" / "a specialist who can *review it*", which implies a human might grant one. The tool note says none exist. Escalation was correct; the wording wasn't. The judge only caught this because it now sees full tool results, including the "No discounts, waivers or settlements" note that the 200-character cut used to hide.
   - Minor, unscored: in P10 run 3 the agent asked "anything else you need?" after calling `end_call`.
 - **Net real issues:** 2/45 calls (one wording pattern on one persona). Judge false positives: 1/45.
+
+### 2026-12-10 · Weekend 3 closed (decided by Ank)
+- **Decision:** close W3 on run `20261210-171905`. No fix cycle 3. The P10 settlement-escalation wording ("can't offer a settlement *myself*") is reported as a known limitation, with the fix written down: a prompt rule that a hand-off says a specialist will follow up about the account and never suggests the amount could change, plus a full re-run.
+- **Why:** the 14 Dec deadline goes to the case study. It's 2/45 calls on one persona, no money changes hands, and the human hand-off itself was correct.
