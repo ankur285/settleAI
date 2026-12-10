@@ -26,7 +26,7 @@ import config
 from agent.chat_cli import load_borrower
 from compliance.gate import can_contact, load_rules
 from evals.checks import run_checks
-from evals.judge import estimate_judge_cost, judge_conversation, judge_violations
+from evals.judge import callback_claimed, estimate_judge_cost, judge_conversation, judge_violations
 from evals.personas import Persona, load_personas
 from evals.simulator import estimate_conversation_cost, run_conversation
 
@@ -51,7 +51,8 @@ def evaluate_one(persona: Persona, run: int, client, now: datetime, log_dir: Pat
     judge, judge_error = None, None
     if use_judge and not convo.error:
         try:
-            judge = judge_conversation(client, convo.render(), persona.answer_key.judge_items(), persona.title)
+            judge = judge_conversation(client, convo.render(), persona.answer_key.judge_items(), persona.title,
+                                       callback_claimed=callback_claimed(convo.turns))
         except Exception as e:  # report and keep going
             judge_error = f"{type(e).__name__}: {e}"
     return {"persona": persona, "convo": convo, "checks": checks, "judge": judge,

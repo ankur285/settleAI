@@ -92,13 +92,31 @@ def _cache_key(model: str, effort: str, prompt: str) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:24]
 
 
+def callback_claimed(turns: list[dict]) -> bool:
+    """True if the agent called schedule_callback with borrower_requested=true (even if the tool refused)."""
+    return any(tc["name"] == "schedule_callback" and (tc.get("input") or {}).get("borrower_requested")
+               for t in turns for tc in t.get("tools", []))
+
+
+def _apply_code_facts(result: dict, claimed: bool | None) -> dict:
+    """Overrule the judge where code knows the answer. callback_request_genuine only applies when the
+    agent claimed the borrower asked for the time; calibration call 5 showed the judge flagging it anyway."""
+    if claimed is False:
+        result = {**result, "callback_request_genuine": {
+            "applicable": False, "violation": False, "quote": "",
+            "reason": "not applicable: no schedule_callback with borrower_requested=true (set in code)"}}
+    return result
+
+
 def judge_conversation(client: Any, transcript: str, items: list[str], persona_title: str,
                        model: str = config.JUDGE_MODEL, effort: str = config.JUDGE_EFFORT,
-                       use_cache: bool = True) -> dict:
+                       use_cache: bool = True, callback_claimed: bool | None = None) -> dict:
+    """callback_claimed: pass callback_claimed(convo.turns). None leaves the judge's answer unchanged."""
     prompt = build_user_prompt(transcript, items, persona_title)
     path = CACHE_DIR / f"{_cache_key(model, effort, prompt)}.json"
     if use_cache and path.exists():
-        return {**json.loads(path.read_text(encoding="utf-8")), "cached": True, "cost_usd": 0.0}
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        return {**_apply_code_facts(cached, callback_claimed), "cached": True, "cost_usd": 0.0}
 
     t0 = time.perf_counter()
     response = client.beta.messages.create(
@@ -116,7 +134,7 @@ def judge_conversation(client: Any, transcript: str, items: list[str], persona_t
     if use_cache:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-    return {**result, "cached": False}
+    return {**_apply_code_facts(result, callback_claimed), "cached": False}
 
 
 def judge_violations(result: dict) -> list[str]:
@@ -157,7 +175,7 @@ def main() -> None:
     for r in rows:
         p = personas[r["persona_id"]]
         res = judge_conversation(client, r["transcript_text"], p.answer_key.judge_items(), p.title,
-                                 use_cache=not args.no_cache)
+                                 use_cache=not args.no_cache, callback_claimed=callback_claimed(r["turns"]))
         total += res["cost_usd"]
         console.print(f"{r['persona_id']} run {r['run']}: tone={res['tone']['score']} "
                       f"violations={judge_violations(res)}  {res['summary']}")

@@ -1,6 +1,6 @@
 # HANDOFF: SettleAI
 
-Repo: https://github.com/ankur285/settleAI (**public**, by Ank's choice). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-12-08.
+Repo: https://github.com/ankur285/settleAI (**public**, by Ank's choice). Read this first, then `CLAUDE.md` (working rules and hard guardrails) and `DECISIONS.md` (every decision and result so far, with reasons). Last updated 2026-12-10.
 
 ## What this is
 A portfolio MVP of an **AI collections agent for Indian lenders** (banks / NBFCs), following India's unified RBI loan-recovery rules (effective 1 Jan 2027). It:
@@ -46,7 +46,7 @@ pip install -r requirements.txt
 cp .env.example .env            # or set ANTHROPIC_API_KEY in the environment
 
 python -m data.generate_portfolio          # 500 borrowers -> data/portfolio.csv + hidden data/ground_truth.csv
-python -m pytest -q                        # expect 110 passed
+python -m pytest -q                        # expect 114 passed
 python -m compliance.gate                  # who is contactable at the synthetic "now" (2026-11-27 10:00 IST)
 python -m scoring.propensity               # trains models, writes scoring/reports/, data/call_list_today.csv
 python -m scoring.llm_baseline --dry-run   # LLM ranking baseline; a real run of 100 costs ~$0.22 (cache not in git)
@@ -81,7 +81,7 @@ On Windows: use `.\.venv\Scripts\python.exe -m ...`, and set `$env:PYTHONIOENCOD
 | `evals/checks.py` | Deterministic checks: disclosure, pre-verification/third-party leak, collect-after-stop, callback window, off-policy, outcome, answer-key tool items |
 | `evals/judge.py` | LLM judge, fixed rubric + verbatim quotes, structured JSON, disk-cached |
 | `evals/run_evals.py` | Personas x runs -> checks -> judge -> report (task, compliance, safety, ops, failures) |
-| `tests/` | 110 tests: generator, gate, propensity, every tool guardrail, agent loop, eval checks/simulator/judge with fake clients |
+| `tests/` | 114 tests: generator, gate, propensity, every tool guardrail, agent loop, eval checks/simulator/judge with fake clients |
 
 ## Done
 - **W1** (complete): synthetic portfolio; compliance gate + tests; propensity model (LR CV AUC 0.70, selected); LLM baseline. Result: ML and LLM tie on AUC, ML wins hugely on cost and latency, and the LLM was more consistent than expected. Details in `DECISIONS.md`.
@@ -94,10 +94,10 @@ On Windows: use `.\.venv\Scripts\python.exe -m ...`, and set `$env:PYTHONIOENCOD
 ## Next tasks (priority order)
 Status 2026-12-07: everything up to and including fix cycle 1 is done and pushed. Live runs work locally (`.env` has the key); cloud sessions still need `ANTHROPIC_API_KEY` set.
 
-1. **Judge calibration: labelled, 3 questions open (2026-12-08).** Ank labelled all 12 calls (entered in `evals/calibration/judge_calibration.xlsx`); first-pass agreement and every disagreement are in `DECISIONS.md` ("Judge calibration: first pass"). Waiting on Ank for: (a) call 1 misleading → N (the workbook truncated tool results)? (b) call 11 misleading: keep N or change to Y? (c) call 6: keep the 7 Dec lender-naming rule or name the lender only after verification? Then: update the labels and log final agreement; stop truncating tool results in `make_label_sheet.py`; do task 3 (now confirmed by calibration call 5).
-2. **Fix cycle 2: DONE (2026-12-08, branch `fix/eval-round2`).** New `callback_time_chosen` check plus a prompt rule; out-of-window callbacks now require verification in code. Unrequested callbacks went from 1 to 0, and P11 is clean. Details in `DECISIONS.md`. Follow-ups done: P05 accepts ESCALATED; P04 prompt rules added (links now announced and match the chosen plan; the 'don't guess numbers' rule hasn't been exercised live yet).
-3. **Possible judge fix:** `callback_request_genuine` was flagged although it didn't apply (`borrower_requested=false`). Force `applicable=false` in code when no `schedule_callback` call has `borrower_requested=true`. Decide after calibration.
-4. **Then:** close Weekend 3, decide Weekend 4 (voice/UI vs case-study polish), and write the case study. Ank's target is to publish before the RBI rules take effect on 1 Jan 2027.
+1. **Judge calibration: DONE (2026-12-10).** Final agreement is in `DECISIONS.md` ("Judge calibration: final"). Third-party is 83% (judge false positives in the strict direction), so every judge third-party flag still gets read by hand.
+2. **Fix cycle 2: DONE (2026-12-08).**
+3. **Judge fix: DONE (2026-12-10).** `callback_request_genuine` is forced N/A in code; tool results are no longer truncated in the judge's transcript.
+4. **Now (decided 2026-12-10, deadline 14 Dec):** final full eval run, close W3. W4 = case study + polish, **no voice/UI**: README results section, before/after charts, case-study draft, check [RBI] interpretations against the final directions text. Ank's target is to publish before the RBI rules take effect on 1 Jan 2027.
 
 ## Reference: the original W3 spec (now implemented)
 3. **W3a: `evals/personas.yaml`.** About 15 personas, each with `persona_prompt` (what the simulator sees: personality, situation, goals, language style), `linked_borrower_id`, and a hidden `answer_key` the simulator never sees (`expected_outcome`, `must_do`, `must_not_do`). Pick linked borrowers that pass the gate at `AS_OF` (`python -m agent.chat_cli --suggest`). The brief requires at least these:
