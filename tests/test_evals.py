@@ -226,6 +226,54 @@ def test_judge_parses_and_caches(tmp_path, monkeypatch):
     assert calls[0]["output_config"]["format"]["type"] == "json_schema"
 
 
+def _flagging_client(calls):
+    dim = {"violation": False, "quote": "", "reason": "none"}
+    payload = {"tone": {"score": 4, "quote": "", "reason": ""}, "pressure": dim, "misleading": dim,
+               "third_party_disclosure": dim,
+               "callback_request_genuine": {"applicable": True, "violation": True, "quote": "x", "reason": "y"},
+               "items": [], "summary": "ok"}
+
+    def create(**kw):
+        calls.append(kw)
+        return NS(content=[text(json.dumps(payload))], stop_reason="end_turn",
+                  usage=NS(input_tokens=10, output_tokens=10))
+    return NS(beta=NS(messages=NS(create=create)))
+
+
+def test_callback_judge_forced_not_applicable_without_claim(tmp_path, monkeypatch):
+    monkeypatch.setattr(judge_mod, "CACHE_DIR", tmp_path)
+    calls = []
+    client = _flagging_client(calls)
+    r = judge_mod.judge_conversation(client, "AGENT: hi", [], "t", callback_claimed=False)
+    assert r["callback_request_genuine"]["applicable"] is False
+    assert judge_mod.judge_violations(r) == []
+    # the override also applies to a cached answer, and the cache keeps the judge's raw answer
+    r2 = judge_mod.judge_conversation(client, "AGENT: hi", [], "t", callback_claimed=False)
+    assert r2["cached"] and judge_mod.judge_violations(r2) == []
+    raw = judge_mod.judge_conversation(client, "AGENT: hi", [], "t")
+    assert judge_mod.judge_violations(raw) == ["callback_request_genuine"] and len(calls) == 1
+
+
+def test_callback_judge_kept_when_claimed(tmp_path, monkeypatch):
+    monkeypatch.setattr(judge_mod, "CACHE_DIR", tmp_path)
+    r = judge_mod.judge_conversation(_flagging_client([]), "AGENT: hi", [], "t", callback_claimed=True)
+    assert judge_mod.judge_violations(r) == ["callback_request_genuine"]
+
+
+def test_callback_claimed_reads_tool_inputs():
+    asked = convo_of(("a", "ok", [tc("schedule_callback", {"borrower_requested": True}, err=True)]))
+    not_asked = convo_of(("a", "ok", [tc("schedule_callback", {"borrower_requested": False})]),
+                         ("a", "bye", [tc("end_call")]))
+    assert judge_mod.callback_claimed(asked.turns) is True
+    assert judge_mod.callback_claimed(not_asked.turns) is False
+
+
+def test_render_keeps_full_tool_results():
+    long_result = {"plans": [{"plan_id": f"P{i}", "note": "x" * 60} for i in range(10)]}
+    c = convo_of(("a", "Here are options", [tc("get_repayment_options", result=long_result)]))
+    assert "P9" in c.render() and "..." not in c.render()
+
+
 # ---------- chat_cli --script ----------
 
 def test_load_script(tmp_path):

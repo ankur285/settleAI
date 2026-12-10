@@ -117,8 +117,7 @@ for i, r in enumerate(picked, 1):
         elif s.startswith("BORROWER:"):
             spk, txt = "Caller", s[9:].strip()
         else:
-            spk, txt = "tool", s.strip("[]")
-            txt = txt if len(txt) <= 300 else txt[:300] + " …"
+            spk, txt = "tool", s.strip("[]")   # full text: a truncated result hid an offered plan (call 1)
         wt.cell(row, 1, i)
         wt.cell(row, 2, spk)
         wt.cell(row, 3, txt)

@@ -83,15 +83,16 @@ class Conversation:
             if with_tools:
                 for tc in t.get("tools", []):
                     status = "ERROR" if tc["is_error"] else "ok"
-                    lines.append(f"    [tool {tc['name']}({_short(tc['input'])}) -> {status}: {_short(tc['result'])}]")
+                    # Full results, never truncated: the judge and the calibration sheet must see every
+                    # offer and amount the tool returned (a 200-char cut hid plans in calibration call 1).
+                    lines.append(f"    [tool {tc['name']}({_json(tc['input'])}) -> {status}: {_json(tc['result'])}]")
             lines.append(f"{who}: {t['text']}")
         return "\n".join(lines)
 
 
-def _short(obj: Any, n: int = 200) -> str:
+def _json(obj: Any) -> str:
     import json
-    s = json.dumps(obj, ensure_ascii=False, default=str)
-    return s if len(s) <= n else s[:n] + "..."
+    return json.dumps(obj, ensure_ascii=False, default=str)
 
 
 class BorrowerSimulator:
