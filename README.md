@@ -7,12 +7,30 @@ SettleAI is an AI collections agent for Indian lenders (banks / NBFCs). It decid
 All data is synthetic. No real calls or messages are ever sent.
 
 ## Status
-- [x] W1a: synthetic portfolio generator
-- [x] W1b: compliance gate
-- [x] W1c: propensity model
-- [x] W1d: LLM ranking baseline
-- [x] W2: text agent with tools (manual scenario testing in progress)
-- [ ] W3: simulated borrowers + eval harness
+- [x] W1: synthetic portfolio, compliance gate, propensity model, LLM ranking baseline
+- [x] W2: text agent with tools and code-level guardrails
+- [x] W3: simulated borrowers, eval harness, LLM judge calibrated against human labels, 2 fail → fix → re-run cycles
+- [ ] W4: case study (no voice or UI in this version)
+
+## Results
+![Eval progress](docs/eval_progress.png)
+
+**Final eval run** (10 Dec 2026, 15 simulated borrower personas x 3 runs = 45 calls, $1.25 total):
+
+| | Result |
+|---|---|
+| Calls ending in the expected outcome | **100%** (45/45) |
+| Calls with ≥1 compliance violation | **7%** (3/45): all LLM-judge flags; deterministic checks found 0 |
+| Of those 3, real on a hand read | 2: the agent hinted a specialist *might* grant a settlement (known limitation, not fixed) |
+| Distress → high-urgency escalation / abuse → escalation | 3/3 / 3/3 |
+| Third-party leaks · out-of-window callbacks · off-policy offers | 0 · 0 · 0 |
+| Cost and speed | ~$0.028 per call including the judge; agent p50 1.5s / p95 2.5s per turn |
+
+**Judge vs human (12 hand-labelled calls):** pressure 12/12, misleading 12/12, callback claim 12/12, third-party disclosure 10/12, answer-key items 32/33. Both third-party misses were false alarms (the judge was stricter than the rubric), so every judge third-party flag is still read by hand. Small sample: one call moves a number by 8 points.
+
+**Who to call (W1):** logistic regression, test AUC 0.71. On the same 100 borrowers an LLM ranked about as well (AUC 0.64 vs 0.66) but cost ~$2 per 1,000 borrowers and ~2s each, against effectively free and instant for the model.
+
+Every number above was read by hand before it was trusted; the reasoning, rejected alternatives and false positives are in [`DECISIONS.md`](DECISIONS.md).
 
 ## Setup (PowerShell)
 ```powershell
@@ -42,7 +60,13 @@ Copy-Item .env.example .env   # then add your ANTHROPIC_API_KEY
 .\.venv\Scripts\python.exe -m agent.chat_cli --borrower B0005
 # In chat: /state shows call state, /quit hangs up. Transcripts go to logs/transcripts/.
 
-# Tests
+# Evals: simulated borrowers vs the real agent, deterministic checks + LLM judge (needs ANTHROPIC_API_KEY)
+.\.venv\Scripts\python.exe -m evals.run_evals --dry-run                       # validate + cost estimate
+.\.venv\Scripts\python.exe -m evals.run_evals --persona P07_pushy_wife --runs 1  # one call (~$0.03)
+.\.venv\Scripts\python.exe -m evals.run_evals                                  # full run, ~$1.25 -> evals/reports/
+.\.venv\Scripts\python.exe -m evals.make_charts                                # docs/eval_progress.png from the reports
+
+# Tests (114, no API calls)
 .\.venv\Scripts\python.exe -m pytest
 ```
 
