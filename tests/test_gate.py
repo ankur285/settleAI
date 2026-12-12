@@ -143,15 +143,15 @@ def test_unknown_flag_in_rules_fails_loudly():
 # --- Call recording ---
 
 def test_create_call_is_always_recorded():
-    call = create_call(borrower(), at(10), RULES, lender="Demo Finance")
+    call = create_call(borrower(), at(10), RULES, lender="Chauhan Finance")
     assert call.call_recorded is True
     assert "AI assistant" in call.disclosure_line and "recorded" in call.disclosure_line
-    assert "Demo Finance" not in call.disclosure_line   # named only after the right party is confirmed
+    assert "Chauhan Finance" not in call.disclosure_line   # named only after the right party is confirmed
 
 
 def test_create_call_refuses_blocked_borrower():
     with pytest.raises(PermissionError, match="OUTSIDE_WINDOW"):
-        create_call(borrower(), at(7, 59), RULES, lender="Demo Finance")
+        create_call(borrower(), at(7, 59), RULES, lender="Chauhan Finance")
 
 
 def test_call_model_rejects_unrecorded():

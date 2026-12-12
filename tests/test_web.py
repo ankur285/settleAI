@@ -58,7 +58,7 @@ def bid():
 def test_call_start_audio_turn_and_hangup(tmp_path):
     c, budget = make_client(tmp_path, [
         resp([text("Hello, I'm an AI assistant, and this call is being recorded. Am I speaking with you?")], "end_turn"),
-        resp([text("Thank you. I'm calling on behalf of Demo Finance.")], "end_turn"),
+        resp([text("Thank you. I'm calling on behalf of Chauhan Finance.")], "end_turn"),
     ])
     r = c.post("/api/calls", json={"borrower_id": bid()})
     assert r.status_code == 200, r.text
