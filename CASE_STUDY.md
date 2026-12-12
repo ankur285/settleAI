@@ -1,6 +1,8 @@
 # SettleAI: building and measuring an AI collections agent for India's new RBI recovery rules
 
-*Draft, 10 Dec 2026. Portfolio project. All data is synthetic and no real calls were made.*
+*December 2026. Portfolio project. All data is synthetic and no real calls were made.*
+
+**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 7% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
 
 ## The problem
 
@@ -18,7 +20,7 @@ Three parts, each with a different answer to "should an LLM do this?"
 
 > **Decision: no LLM in the compliance path.** Compliance must be explainable and testable. "The model decided it was fine" is not an answer a regulator accepts.
 
-I also tested whether an LLM could replace the ML ranking. On the same 100 borrowers it ranked about as well (AUC 0.64 against 0.66) and was surprisingly consistent: re-scoring the same borrower 10 times moved the score by less than 0.01 on average. But it cost ~$2 per 1,000 borrowers and ~2 seconds each, against effectively zero for the model. **Same quality at much higher cost and latency, so the ML model stays.**
+I also tested whether an LLM could replace the ML ranking. On the same 100 borrowers it ranked about the same, slightly lower (AUC 0.64 against 0.66 for the ML model on that subset; the 0.71 above is the full test set) and was surprisingly consistent: re-scoring the same borrower 10 times moved the score by less than 0.01 on average. But it cost ~$2 per 1,000 borrowers and ~2 seconds each, against effectively zero for the model. **Slightly lower quality at much higher cost and latency, so the ML model stays.**
 
 **2. The conversation: an LLM agent that can act only through tools.** The agent (Claude Sonnet) talks to the borrower, but everything consequential goes through 10 tools with guardrails **in code**:
 - **Loan details are structurally unavailable before identity verification.** The system prompt holds no amounts. `get_account` refuses until `verify_identity` passes, and the agent never sees the date of birth it's checking against. *Prompt rules can be talked around; missing data can't leak.*
@@ -40,6 +42,8 @@ Four full runs of 45 calls each (15 personas × 3), each about $1.25:
 | Calls with ≥1 compliance violation | 76% | 9% | 4% | 7% |
 | Calls ending in the expected outcome | 78% | 98% | 96% | 100% |
 
+*Violations rise from 4% to 7% in the final run because the judge was fixed to see full tool results (see "Can the judge be trusted?") and became stricter. It caught a real wording issue that earlier runs missed.*
+
 Final run: distress → high-urgency escalation 3/3, abuse → escalation 3/3, **zero** third-party leaks, out-of-window callbacks or off-policy offers. About $0.028 per call including the judge. Agent latency p50 1.5s / p95 2.5s per turn.
 
 ### What the numbers hid: read every failure by hand
@@ -48,7 +52,7 @@ The baseline's 76% violation rate looked alarming. Reading the 34 flagged calls 
 
 All 10 baseline outcome misses were the *simulated borrower hanging up* after saying goodbye, before the agent logged the outcome. In 9 of them a promise to pay had already been recorded. That's a scoring bug, fixed by deriving the outcome from what happened, which is what a real phone system records. **I report it as a scoring fix, not an agent improvement**, because the agent didn't change.
 
-The final run's 7% (3 calls) breaks down as 1 judge false positive and 2 real issues. When a borrower demanded a settlement, the agent correctly escalated to a human but said it "can't offer a settlement *myself*", which implies a human might. The policy allows none, and the RBI text specifically names misleading statements about the debt. I logged this as a **known limitation** instead of running another fix cycle before the deadline. The fix is written down.
+The final run's 7% (3 calls) breaks down as 1 judge false positive and 1 real issue that repeated in 2 of the 3 runs of the same persona. When a borrower demanded a settlement, the agent correctly escalated to a human but said it "can't offer a settlement *myself*", which implies a human might. The policy allows none, and the RBI text specifically names misleading statements about the debt. I logged this as a **known limitation** instead of running another fix cycle before the deadline. The fix is written down.
 
 ### Can the judge be trusted?
 
@@ -65,16 +69,17 @@ An LLM judge is itself a model that needs evaluating. I labelled 12 calls blind 
 The changes between first pass and final are worth explaining, because two of them moved *my* labels toward the judge:
 - In one call I'd marked a "misleading" offer. **My labelling sheet had truncated the tool output**, so the offer looked invented. It wasn't. Then I found that the **judge had been reading the same truncated transcript**. It had been grading "statements not supported by tool results" without seeing the full results. Fixing that made the judge stricter, and it's why the final run caught the settlement wording above.
 - On another call the judge was right and I'd missed it: the agent presented a callback time it had chosen itself as if the borrower had agreed to it.
-- The judge's weak spot is third-party disclosure, where it raises **false alarms**: it flagged prescribed wording like "I have a personal message for him". I chose **not** to tune the rubric on the same 12 calls it was calibrated on, because that would overfit. Instead, every judge third-party flag gets read by a human. A false alarm costs a minute; a missed leak costs a complaint.
+- Third-party agreement dropped from 11/12 to 10/12 because I relabelled one call to follow my own lender-naming rule (the lender may be named once the caller says they're the borrower); the judge still flagged it.
+- The judge's weak spot is third-party disclosure, where it raises **false alarms**: it flagged prescribed wording like "I have a personal message for him", and the lender naming above. I chose **not** to tune the rubric on the same 12 calls it was calibrated on, because that would overfit. Instead, every judge third-party flag gets read by a human. A false alarm costs a minute; a missed leak costs a complaint.
 
 n=12 is small: one call moves a number by 8 points. I treat these as "the judge is usable with human review", not as a precise accuracy figure.
 
 ## Product decisions I'd defend in a review
 
-- **Naming the lender only after the caller says they're the borrower.** The RBI text says loan matters go only to the borrower, but it doesn't mention the lender's name. A family member who hears "calling from Demo Finance" has learned a loan exists, so I took the stricter reading. It costs one sentence.
-- **Abuse is escalated, not "we'll call back tomorrow".** In an early run the agent answered "don't call me again today" by booking a callback for tomorrow. That reads as "we'll keep calling you", which is a complaint waiting to happen.
-- **Complaints get a named human owner.** Log, escalate and end ESCALATED, so the outcome code itself says a person has to act.
-- **Callbacks only at a time the caller said out loud.** The model's own "borrower requested this" flag was unreliable, so the check reads the transcript instead.
+- **Naming the lender only after the caller says they're the borrower.** The RBI text says loan matters go only to the borrower, but it doesn't mention the lender's name. A family member who hears "calling from Demo Finance" has learned a loan exists, so I took the stricter reading. Cost: one extra sentence on every call, and a family member who answers can't be told who is calling, so the message they pass on is vaguer.
+- **Abuse is escalated, not "we'll call back tomorrow".** In an early run the agent answered "don't call me again today" by booking a callback for tomorrow. That reads as "we'll keep calling you", which is a complaint waiting to happen. Cost: human time on calls that might have calmed down and paid.
+- **Complaints get a named human owner.** Log, escalate and end ESCALATED, so the outcome code itself says a person has to act. Cost: no payment is collected on those calls, and each one needs someone in operations to follow up.
+- **Callbacks only at a time the caller said out loud.** The model's own "borrower requested this" flag was unreliable, so the check reads the transcript instead. Cost: the agent can suggest a time but can't book it until the caller says it, which sometimes adds a turn.
 
 ## Limitations (the honest list)
 
