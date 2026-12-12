@@ -97,7 +97,8 @@ Status 2026-12-07: everything up to and including fix cycle 1 is done and pushed
 1. **Judge calibration: DONE (2026-12-10).** Final agreement is in `DECISIONS.md` ("Judge calibration: final"). Third-party is 83% (judge false positives in the strict direction), so every judge third-party flag still gets read by hand.
 2. **Fix cycle 2: DONE (2026-12-08).**
 3. **Judge fix: DONE (2026-12-10).** `callback_request_genuine` is forced N/A in code; tool results are no longer truncated in the judge's transcript.
-4. **Now (decided 2026-12-10, deadline 14 Dec):** final full eval run, close W3. W4 = case study + polish, **no voice/UI**: README results section, before/after charts, case-study draft, check [RBI] interpretations against the final directions text. Ank's target is to publish before the RBI rules take effect on 1 Jan 2027.
+4. **W3 closed (2026-12-10)** on run `20261210-171905`. Known limitation: P10 settlement-escalation wording.
+5. **W4 = case study, no voice/UI (deadline 14 Dec).** Done on branch `docs/case-study`: README results plus `docs/eval_progress.png` (`python -m evals.make_charts`), [RBI] check against the final NBFC text (DECISIONS, Weekend 4), `CASE_STUDY.md` draft. **Next:** Ank reviews the draft, then edits, merge, push (only when Ank asks), and Ank publishes.
 
 ## Reference: the original W3 spec (now implemented)
 3. **W3a: `evals/personas.yaml`.** About 15 personas, each with `persona_prompt` (what the simulator sees: personality, situation, goals, language style), `linked_borrower_id`, and a hidden `answer_key` the simulator never sees (`expected_outcome`, `must_do`, `must_not_do`). Pick linked borrowers that pass the gate at `AS_OF` (`python -m agent.chat_cli --suggest`). The brief requires at least these:

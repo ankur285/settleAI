@@ -45,7 +45,7 @@ Format: date · decision · alternatives considered · why. Entries tagged **[RB
 - **Alternatives:** lower caps (2/day); no exemption.
 - **Why:** 3/day leaves room for morning/afternoon/evening attempts; 10/week stops daily-max-every-day patterns. Needs validation against industry codes (e.g. lender fair-practice codes) before publishing.
 
-### 2026-11-28 · [RBI] Unresolved complaint, dispute, legal hold, DNC each block all recovery contact
+### 2026-11-28 · [PRODUCT POLICY, was tagged RBI; see 2026-12-10] Unresolved complaint, dispute, legal hold, DNC each block all recovery contact
 - **Why:** brief + directions. Flag→reason-code mapping lives in YAML; an unknown flag name fails loudly rather than being skipped.
 
 ### 2026-11-28 · [RBI] Call recording enforced in the type system
@@ -262,3 +262,23 @@ Same 100 held-out borrowers, same observable fields (LLM gets them as text plus 
 ### 2026-12-10 · Weekend 3 closed (decided by Ank)
 - **Decision:** close W3 on run `20261210-171905`. No fix cycle 3. The P10 settlement-escalation wording ("can't offer a settlement *myself*") is reported as a known limitation, with the fix written down: a prompt rule that a hand-off says a specialist will follow up about the account and never suggests the amount could change, plus a full re-run.
 - **Why:** the 14 Dec deadline goes to the case study. It's 2/45 calls on one persona, no money changes hands, and the human hand-off itself was correct.
+
+---
+## Weekend 4: case study
+
+### 2026-12-10 · [RBI] Interpretations checked against the final directions text
+- **Source:** RBI/2026-27/230, *Reserve Bank of India (NBFCs – Responsible Business Conduct) Third Amendment Directions, 2026*, 6 Aug 2026, in force 1 Jan 2027: https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NT230A919C5A725694DD78C1C3640B455C4E9.PDF. This is the **NBFC** text. Banks get their own parallel directions, which I have **not** checked, so the case study cites the NBFC text and says so.
+- **Confirmed by the text:**
+  - Calling window 08:00–19:00 (para 100Y(4)). Calls outside it "only when the borrower / guarantor has expressly given a request or authorisation". Our end-exclusive reading and the ±30 min tolerance are product choices within that.
+  - Call recording, plus telling the borrower it is recorded (100P: "reasonable precautions such as intimating ... that the conversation is being recorded").
+  - Loan matters discussed only with the borrower or guarantor (100Y(1)). Our "name the lender only after the caller says they're the borrower" rule is **stricter** than the text, which doesn't mention the lender's name. Keep it, and describe it as a privacy choice (100Z(6) "intruding upon their privacy"), not as a requirement.
+  - "Excessively calling" is harsh practice, with no number given (100Z(4)). Our 3/day and 10/7-day caps stay labelled as a product assumption.
+  - False or misleading statements "especially about the extent of the debt or the consequences of non-repayment" are harsh practice (100Z(8)). This is exactly what the judge's `misleading` dimension and the P04/P10 findings test.
+  - Avoid calls during bereavement and medical emergencies (100Y(6)). This supports the P13 behaviour (stop collecting, escalate, share the helpline).
+- **Corrected:** "Unresolved complaint, dispute, legal hold or DNC each block all recovery contact" was tagged [RBI], but the final text has **no such rule**. An earlier draft did stop forwarding cases to a recovery agency while a grievance was pending; the final text only requires a grievance mechanism (100AA). DNC comes from TRAI's TCCCPR rules, which 100AB references. Re-tagged as a **conservative product policy**, not an RBI requirement.
+- **Gaps the MVP doesn't cover, to list as limitations:**
+  1. "The borrower's request to avoid call / visit at a particular time shall be honoured" (100Y(4)): there are no "don't call me at X" preferences in the data or the gate.
+  2. Every recovery communication must carry the grievance redressal officer's name, email, phone and address (100AA), and written ones need the sender's name and contact (100Y(8)). The mock payment-link message has neither.
+  3. 6-month retention of recordings and a log of call time and count (100P): the MVP keeps local JSONL logs and has no retention policy.
+  4. Guarantors aren't modelled.
+  5. The text doesn't mention AI agents. Whether an AI caller counts as an "employee / recovery agent" isn't addressed; the project assumes every rule for a human caller applies to it.
