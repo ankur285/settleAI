@@ -6,6 +6,7 @@ vendor (e.g. ElevenLabs) means writing one new class with the same two methods.
 from __future__ import annotations
 
 import base64
+import json
 import os
 import re
 import time
@@ -44,7 +45,8 @@ class TtsResult:
 class SpeechProvider(Protocol):
     name: str
 
-    def transcribe(self, audio: bytes, content_type: str, audio_seconds: float) -> SttResult: ...
+    def transcribe(self, audio: bytes, content_type: str, audio_seconds: float,
+                   keyterms: list[str] | None = None) -> SttResult: ...
 
     def synthesize(self, text: str) -> TtsResult: ...
 
@@ -84,14 +86,17 @@ class SarvamSpeech:
             raise SpeechError(f"Sarvam {path} returned {r.status_code}: {r.text[:300]}")
         return r.json()
 
-    def transcribe(self, audio: bytes, content_type: str, audio_seconds: float) -> SttResult:
+    def transcribe(self, audio: bytes, content_type: str, audio_seconds: float,
+                   keyterms: list[str] | None = None) -> SttResult:
+        """keyterms bias recognition toward names the caller is likely to say (e.g. the borrower's name)."""
         t0 = time.perf_counter()
         ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav"}.get(
             content_type.split(";")[0].strip(), "webm")
         body = self._post("/speech-to-text",
                           files={"file": (f"turn.{ext}", audio, content_type)},
                           data={"model": config.SARVAM_STT_MODEL, "mode": config.SARVAM_STT_MODE,
-                                "language_code": "unknown"})
+                                "language_code": "unknown",
+                                **({"keyterms": json.dumps(keyterms[:50])} if keyterms else {})})
         return SttResult(text=(body.get("transcript") or "").strip(), language=body.get("language_code"),
                          ms=(time.perf_counter() - t0) * 1000, audio_seconds=audio_seconds,
                          cost_usd=stt_cost_usd(audio_seconds))

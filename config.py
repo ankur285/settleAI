@@ -62,9 +62,11 @@ EVAL_RUNS_PER_PERSONA = 3
 SARVAM_BASE_URL = os.getenv("SARVAM_BASE_URL", "https://api.sarvam.ai")
 SARVAM_STT_MODEL = os.getenv("SARVAM_STT_MODEL", "saaras:v4")
 SARVAM_STT_MODE = os.getenv("SARVAM_STT_MODE", "codemix")  # Hindi words in Devanagari, English in English
-SARVAM_TTS_MODEL = os.getenv("SARVAM_TTS_MODEL", "bulbul:v3")
-SARVAM_TTS_SPEAKER = os.getenv("SARVAM_TTS_SPEAKER", "priya")
-SARVAM_TTS_SAMPLE_RATE = 22050
+# v4-flash at 16 kHz measured ~0.77 s per reply vs ~1.5 s for v3 at 22 kHz (12 Dec). Male voice, because the agent
+# speaks Hindi in masculine forms ("bol raha hoon"); a female voice with masculine verbs sounds wrong.
+SARVAM_TTS_MODEL = os.getenv("SARVAM_TTS_MODEL", "bulbul:v4-flash")
+SARVAM_TTS_SPEAKER = os.getenv("SARVAM_TTS_SPEAKER", "shubh_enhi_banking")
+SARVAM_TTS_SAMPLE_RATE = 16000
 SARVAM_TIMEOUT_S = 20
 # Prices checked 2026-12-12 on sarvam.ai/api-pricing (pay as you go). Used for cost estimates and the budget.
 SARVAM_STT_INR_PER_MIN = 0.49

@@ -243,9 +243,13 @@ def create_app(speech: SpeechProvider | None = None, agent_client: Any = None, b
         content_type = request.headers.get("content-type", "audio/webm")
         secs = min(max(seconds, 0.5), config.WEB_MAX_AUDIO_SECONDS)
 
+        wc_for_terms = get_call(call_id)
+
         def transcribe() -> tuple[str, dict]:
             try:
-                r = get_speech().transcribe(audio, content_type, secs)
+                b = wc_for_terms.session.borrower
+                terms = [b["name"], *b["name"].split(), config.LENDER_NAME]
+                r = get_speech().transcribe(audio, content_type, secs, keyterms=terms)
             except SpeechError as e:
                 raise HTTPException(502, str(e))
             budget.record(call_id, "stt", r.cost_usd)

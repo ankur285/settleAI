@@ -21,7 +21,8 @@ class FakeSpeech:
     def __init__(self, heard="Yes, this is me", fail_tts=False):
         self.heard, self.fail_tts, self.spoken = heard, fail_tts, []
 
-    def transcribe(self, audio, content_type, audio_seconds):
+    def transcribe(self, audio, content_type, audio_seconds, keyterms=None):
+        self.keyterms = keyterms
         return SttResult(text=self.heard, language="en-IN", ms=120, audio_seconds=audio_seconds, cost_usd=0.0001)
 
     def synthesize(self, t):
@@ -163,9 +164,10 @@ def test_sarvam_transcribe_request_and_parse():
         seen["path"], seen["key"], seen["body"] = request.url.path, request.headers["api-subscription-key"], request.content
         return httpx.Response(200, json={"transcript": " haan, main hi bol raha hoon ", "language_code": "hi-IN"})
 
-    r = sarvam_with(handler).transcribe(b"audio", "audio/webm;codecs=opus", 3.0)
+    r = sarvam_with(handler).transcribe(b"audio", "audio/webm;codecs=opus", 3.0, keyterms=["Ekbal Garg"])
     assert seen["path"] == "/speech-to-text" and seen["key"] == "test-key"
     assert config.SARVAM_STT_MODEL.encode() in seen["body"] and b"codemix" in seen["body"]
+    assert b'["Ekbal Garg"]' in seen["body"]
     assert r.text == "haan, main hi bol raha hoon" and r.language == "hi-IN" and r.cost_usd > 0
 
 
@@ -198,3 +200,4 @@ def test_missing_key_is_a_clear_error(monkeypatch):
 
 def test_tts_cost_uses_configured_price():
     assert tts_cost_usd(1000, "bulbul:v3") == pytest.approx(3.00 * config.USD_PER_INR)
+    assert tts_cost_usd(1000, "bulbul:v4-flash") == pytest.approx(2.00 * config.USD_PER_INR)
