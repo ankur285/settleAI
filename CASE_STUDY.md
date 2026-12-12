@@ -2,7 +2,7 @@
 
 *December 2026. Portfolio project. All data is synthetic and no real calls were made.*
 
-**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 7% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. A voice demo in Hindi, English and Hinglish runs on the same agent. The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
+**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 7% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. A voice demo in Hindi, English and Hinglish runs on the same agent: [try it live](https://settleai-839j.onrender.com). The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
 
 ## The problem
 

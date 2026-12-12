@@ -6,12 +6,14 @@ SettleAI is an AI collections agent for Indian lenders (banks / NBFCs). It decid
 
 All data is synthetic. No real calls or messages are ever sent.
 
+**Live demo:** https://settleai-839j.onrender.com (free hosting: the first load after a quiet spell takes about a minute; 3 calls per visitor per day).
+
 ## Status
 - [x] W1: synthetic portfolio, compliance gate, propensity model, LLM ranking baseline
 - [x] W2: text agent with tools and code-level guardrails
 - [x] W3: simulated borrowers, eval harness, LLM judge calibrated against human labels, 2 fail → fix → re-run cycles
 - [x] W4: case study (`CASE_STUDY.md`)
-- [x] W4b: voice web demo: Sarvam speech-to-text and text-to-speech (Hindi, English, Hinglish), live tool calls, latency and cost per turn, spending caps; deployable to Render
+- [x] W4b: voice web demo: Sarvam speech-to-text and text-to-speech (Hindi, English, Hinglish), live tool calls, latency and cost per turn, spending caps; live on Render
 
 ## Results
 ![Eval progress](docs/eval_progress.png)
