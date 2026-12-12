@@ -6,41 +6,30 @@
   <title>SettleAI · voice demo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <div class="app">
-  <!-- ================= SIDEBAR ================= -->
-  <aside class="sidebar">
+  <!-- ================= TOP BAR ================= -->
+  <header class="topbar">
     <div class="brand">
-      <div class="orb orb-xs" aria-hidden="true"></div>
-      <div><strong>SettleAI</strong><span>Collections voice agent</span></div>
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+      <strong>SettleAI</strong>
     </div>
     <nav class="nav">
-      <button class="nav-item active" data-view="call">
-        <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4"/></svg>
-        <span>Talk to the agent</span>
-      </button>
-      <button class="nav-item" data-view="ops">
-        <svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg>
-        <span>Call list</span>
-      </button>
-      <button class="nav-item" data-view="how">
-        <svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7l8-4Zm-3 9 2 2 4-4"/></svg>
-        <span>How it works</span>
-      </button>
+      <button class="nav-item active" data-view="call">Talk to the agent</button>
+      <button class="nav-item" data-view="ops">Call list</button>
+      <button class="nav-item" data-view="how">How it works</button>
     </nav>
-    <div class="side-foot">
-      <div class="budget-card">
-        <span class="pill pill-soft">✦ <b id="calls-left">–</b> calls left today</span>
-        <div class="budget-row"><span>Demo budget today</span><b id="budget-left">–</b></div>
+    <div class="top-right">
+      <div class="budget" title="Shared daily demo budget">
+        <span class="muted-dark">Budget</span> <b id="budget-left">–</b>
         <div class="meter"><div id="budget-meter"></div></div>
       </div>
-      <p class="fineprint">Fictional lender, synthetic data. No real calls or messages are ever made.</p>
-      <a class="fineprint link" href="https://github.com/ankur285/settleAI" target="_blank" rel="noopener">Code and case study on GitHub ↗</a>
+      <span class="pill pill-lime"><b id="calls-left">–</b>&nbsp;calls left</span>
     </div>
-  </aside>
+  </header>
 
   <main class="main">
     <!-- ================= CALL VIEW ================= -->
@@ -55,11 +44,16 @@
         </header>
 
         <div class="hero card">
-          <div class="hero-orb"><div class="orb orb-lg idle" aria-hidden="true"></div></div>
+          <div class="hero-orb"><div class="orb orb-lg idle" aria-hidden="true"><span class="wave-glyph"><i></i><i></i><i></i><i></i><i></i></span></div></div>
           <div class="hero-copy">
-            <span class="pill pill-soft">✦ Voice · Hindi, English, Hinglish</span>
+            <span class="pill pill-dark">Voice · Hindi, English, Hinglish</span>
             <h2>Answer a call from an AI <em>collections agent</em></h2>
             <p>It works for a fictional Indian lender under the RBI recovery rules (in force 1 Jan 2027). It must verify who you are before it says anything about a loan.</p>
+          </div>
+          <div class="hero-floats" aria-hidden="true">
+            <div class="float f1"><span class="f-ic">✓</span><div><b>Identity verified</b><small>verify_identity · before any loan detail</small></div></div>
+            <div class="float f2"><small>Promise to pay</small><b>₹3,070</b><small>by 4 Dec · payment link sent</small></div>
+            <div class="float f3"><small>Caller waited</small><div class="f-bars"><i style="height:40%"></i><i style="height:75%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:35%"></i></div><b>3.1s</b></div>
           </div>
         </div>
 
@@ -95,7 +89,7 @@
           </div>
 
           <div class="stage">
-            <div id="stage-orb" class="orb orb-md idle" aria-hidden="true"></div>
+            <div id="stage-orb" class="orb orb-md idle" aria-hidden="true"><span class="wave-glyph"><i></i><i></i><i></i><i></i><i></i></span></div>
             <p id="stage-status" class="stage-status">Ringing…</p>
           </div>
 
@@ -210,6 +204,10 @@
         </div>
       </div>
     </section>
+    <footer class="foot">
+      <span>Fictional lender, synthetic data. No real calls or messages are ever made.</span>
+      <a href="https://github.com/ankur285/settleAI" target="_blank" rel="noopener">Code and case study on GitHub ↗</a>
+    </footer>
   </main>
 </div>
 <script src="/static/app.js"></script>

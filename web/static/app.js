@@ -24,8 +24,9 @@ async function api(path, opts = {}) {
   return body;
 }
 function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
-const AVATAR_GRADIENTS = [['#9a95d6', '#5b56b0'], ['#eeab8c', '#c9739f'], ['#7cc9b2', '#4a8fbf'], ['#eec27a', '#df8a6c'],
-  ['#b98bc4', '#7a75c2'], ['#8fc3e6', '#6c67c4']];
+// [background, text] pairs from the page palette: lime, ink, muted purple, greys
+const AVATAR_COLORS = [['#c8f135', '#0d0d0f'], ['#0d0d0f', '#c8f135'], ['#6c5d93', '#ffffff'], ['#ece9f4', '#6c5d93'],
+  ['#e4e4ea', '#0d0d0f'], ['#dcf77a', '#2f3a05']];
 function initials(name) { return name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase(); }
 const GATE_LABELS = { OPEN_COMPLAINT: 'Open complaint', DISPUTE: 'Disputed debt', LEGAL_HOLD: 'Legal hold',
   DO_NOT_CONTACT: 'Do not contact', FREQ_CAP_DAY: 'Daily call limit reached', FREQ_CAP_WEEK: 'Weekly call limit reached',
@@ -88,8 +89,8 @@ async function loadOps() {
   const cards = $('borrowers'); cards.replaceChildren();
   for (const b of o.demo_borrowers) {
     const c = el('button', 'b-card');
-    const [g1, g2] = AVATAR_GRADIENTS[hash(b.name) % AVATAR_GRADIENTS.length];
-    const av = el('div', 'avatar', initials(b.name)); av.style.background = `linear-gradient(135deg, ${g1}, ${g2})`;
+    const [bg, fg] = AVATAR_COLORS[hash(b.name) % AVATAR_COLORS.length];
+    const av = el('div', 'avatar', initials(b.name)); av.style.background = bg; av.style.color = fg;
     const top = el('div', 'b-top'); const nm = el('div');
     nm.append(el('div', 'b-name', b.name), el('div', 'muted small', b.borrower_id)); top.append(av, nm);
     const tags = el('div', 'b-tags');
@@ -204,7 +205,7 @@ function renderLatency(t, waitedMs) {
   const parts = [['Speech → text', 'var(--stt)', t.stt], [`Claude ×${t.llm_calls}`, 'var(--llm)', t.llm],
     ['Text → speech', 'var(--tts)', t.tts]];
   const other = Math.max(0, waitedMs - t.stt - t.llm - t.tts);
-  parts.push(['Network + other', '#d5d5e2', other]);
+  parts.push(['Network + other', 'var(--net)', other]);
   const sum = parts.reduce((a, p) => a + p[2], 0) || 1;
   const bar = el('div', 'lat-bar'); const legend = el('div', 'lat-legend');
   for (const [label, color, ms] of parts) {
@@ -264,6 +265,7 @@ async function startCall(b) {
   audioCtx(); // unlock audio on this click
   state.borrower = b;
   $('picker').classList.add('hidden'); $('call').classList.remove('hidden');
+  window.scrollTo({ top: 0 });
   resetCallView(b);
   setOrb('thinking', 'Ringing…');
   sys('You pick up and say “Hello?”');
@@ -368,6 +370,9 @@ $('back').addEventListener('click', async () => {
   await hangup();
   $('call').classList.add('hidden'); $('picker').classList.remove('hidden');
 });
+
+// Closing or reloading the tab hangs up, so an abandoned call doesn't hold one of the few concurrent slots.
+window.addEventListener('pagehide', () => { if (state.callId) navigator.sendBeacon(`/api/calls/${state.callId}/hangup`); });
 
 loadStatus().catch((e) => { $('budget-left').textContent = e.message; });
 loadOps().catch((e) => { $('borrowers').textContent = `Couldn't load borrowers: ${e.message}`; });
