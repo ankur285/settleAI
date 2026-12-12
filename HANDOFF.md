@@ -8,7 +8,7 @@ A portfolio MVP of an **AI collections agent for Indian lenders** (banks / NBFCs
 2. **talks to the borrower**: an LLM agent that can act only through tools with guardrails in code;
 3. is **measured**: an eval harness of simulated borrowers with hidden answer keys (Weekend 3: built and tested offline; no live run yet).
 
-The owner (Ank) is building it for AI PM roles. A working system *and* an honest case study matter equally, so log decisions and real numbers in `DECISIONS.md`. Everything is text and terminal only for now. No audio, STT, TTS or UI until a Weekend 4 decision.
+The owner (Ank) is building it for AI PM roles. A working system *and* an honest case study matter equally, so log decisions and real numbers in `DECISIONS.md`. A voice web demo (Weekend 4b) sits on top of the unchanged agent core: `web/app.py` (FastAPI, push-to-talk) and `voice/sarvam.py` (Sarvam speech-to-text and text-to-speech).
 
 ## Hard guardrails (non-negotiable)
 1. Synthetic data only. No real PII.
@@ -98,7 +98,8 @@ Status 2026-12-07: everything up to and including fix cycle 1 is done and pushed
 2. **Fix cycle 2: DONE (2026-12-08).**
 3. **Judge fix: DONE (2026-12-10).** `callback_request_genuine` is forced N/A in code; tool results are no longer truncated in the judge's transcript.
 4. **W3 closed (2026-12-10)** on run `20261210-171905`. Known limitation: P10 settlement-escalation wording.
-5. **W4 = case study, no voice/UI (deadline 14 Dec).** Done on branch `docs/case-study`: README results plus `docs/eval_progress.png` (`python -m evals.make_charts`), [RBI] check against the final NBFC text (DECISIONS, Weekend 4), `CASE_STUDY.md` draft. **Next:** Ank reviews the draft, then edits, merge, push (only when Ank asks), and Ank publishes.
+5. **W4 = case study.** (An earlier note here said "no voice/UI"; Ank never decided that. See DECISIONS, Weekend 4b.) Done on branch `docs/case-study`: README results plus `docs/eval_progress.png` (`python -m evals.make_charts`), [RBI] check against the final NBFC text (DECISIONS, Weekend 4), `CASE_STUDY.md` draft. Reviewed, edited, merged and pushed 12 Dec. Ank publishes when ready.
+6. **W4b voice demo: built and live-tested 12 Dec** on branch `feat/voice-ui`. Sarvam `saaras:v4` STT + `bulbul:v4-flash` TTS (`shubh_enhi_banking`), spending caps in `web/budget.py`, `render.yaml`. ~$0.03 per call; caller waits ~3 s on simple turns, 5–7 s when the agent calls tools. **Next:** push, deploy on Render (Ank enters keys), Anthropic console spend limit, then streaming as the latency fix.
 
 ## Reference: the original W3 spec (now implemented)
 3. **W3a: `evals/personas.yaml`.** About 15 personas, each with `persona_prompt` (what the simulator sees: personality, situation, goals, language style), `linked_borrower_id`, and a hidden `answer_key` the simulator never sees (`expected_outcome`, `must_do`, `must_not_do`). Pick linked borrowers that pass the gate at `AS_OF` (`python -m agent.chat_cli --suggest`). The brief requires at least these:

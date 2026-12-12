@@ -10,7 +10,8 @@ All data is synthetic. No real calls or messages are ever sent.
 - [x] W1: synthetic portfolio, compliance gate, propensity model, LLM ranking baseline
 - [x] W2: text agent with tools and code-level guardrails
 - [x] W3: simulated borrowers, eval harness, LLM judge calibrated against human labels, 2 fail → fix → re-run cycles
-- [ ] W4: case study (no voice or UI in this version)
+- [x] W4: case study (`CASE_STUDY.md`)
+- [x] W4b: voice web demo: Sarvam speech-to-text and text-to-speech (Hindi, English, Hinglish), live tool calls, latency and cost per turn, spending caps; deployable to Render
 
 ## Results
 ![Eval progress](docs/eval_progress.png)
@@ -66,7 +67,10 @@ Copy-Item .env.example .env   # then add your ANTHROPIC_API_KEY
 .\.venv\Scripts\python.exe -m evals.run_evals                                  # full run, ~$1.25 -> evals/reports/
 .\.venv\Scripts\python.exe -m evals.make_charts                                # docs/eval_progress.png from the reports
 
-# Tests (114, no API calls)
+# Voice web demo (needs ANTHROPIC_API_KEY and SARVAM_API_KEY), then open http://127.0.0.1:8000
+.\.venv\Scripts\python.exe -m uvicorn web.app:app --port 8000
+
+# Tests (128, no API calls)
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -75,3 +79,8 @@ Copy-Item .env.example .env   # then add your ANTHROPIC_API_KEY
 |---|---|---|
 | `ANTHROPIC_API_KEY` | from W1d onward | Claude API access |
 | `AGENT_MODEL`, `SIMULATOR_MODEL`, `JUDGE_MODEL` | no | Override model defaults in `config.py` |
+| `SARVAM_API_KEY` | for the voice demo | Sarvam AI speech-to-text and text-to-speech |
+| `DAILY_BUDGET_USD`, `CALLS_PER_VISITOR_PER_DAY`, `MAX_CONCURRENT_CALLS` | no | Demo spending caps (defaults $2.00, 3, 3) |
+
+## Deploy (Render)
+`render.yaml` defines one free web service. In Render: New → Blueprint → this repo, then enter `ANTHROPIC_API_KEY` and `SARVAM_API_KEY` in the service's Environment page (never in the repo). The build regenerates the synthetic data from the fixed seed. Also set a monthly spend limit in the Anthropic console: the app's own counter resets when Render redeploys.

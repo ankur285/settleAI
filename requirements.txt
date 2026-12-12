@@ -9,3 +9,6 @@ rich
 python-dotenv
 pyyaml
 matplotlib
+fastapi
+uvicorn
+httpx

@@ -2,7 +2,7 @@
 
 *December 2026. Portfolio project. All data is synthetic and no real calls were made.*
 
-**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 7% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
+**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 7% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. A voice demo in Hindi, English and Hinglish runs on the same agent. The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
 
 ## The problem
 
@@ -14,7 +14,7 @@ I built SettleAI to answer that in a way I could defend line by line: a working 
 
 ## What I built
 
-Three parts, each with a different answer to "should an LLM do this?"
+Four parts. The first three each give a different answer to "should an LLM do this?"; the fourth puts a voice on it.
 
 **1. Who to call: classic ML, behind a hard rule gate.** A logistic-regression propensity model ranks overdue borrowers by likelihood to pay (test AUC 0.71 on a 500-borrower synthetic portfolio). Every ranked borrower then goes through a **deterministic compliance gate** in plain Python: calling window, frequency caps, and blocking flags (dispute, complaint, legal hold, do-not-call). The gate returns every reason a call is blocked, not just the first, because an ops team needs to know how many borrowers open up at 08:00 against how many never will.
 
@@ -30,6 +30,12 @@ I also tested whether an LLM could replace the ML ranking. On the same 100 borro
 **3. Measurement: simulated borrowers with hidden answer keys.** 15 personas (willing payer, job loss, medical hardship, "I already paid", a family member who answers, a wife who pushes for details, an abusive caller, a discount seeker, a distressed borrower, a Hinglish speaker, and others). Claude Haiku plays each borrower against the real agent. Every call is scored two ways:
 - **Deterministic checks** on the tool log and transcript: disclosure in the first turn, nothing about the debt before verification, no lender name to a third party, no collecting after a dispute, callbacks only at times the caller named, no off-policy offers.
 - **An LLM judge** for what regex can't see: tone, pressure, misleading statements, subtle third-party hints. Every verdict comes with a verbatim quote, so a person can check it in seconds.
+
+**4. Voice: a web demo anyone can call.** Push-to-talk in the browser: Sarvam speech-to-text (code-mix mode, so Hindi, English and Hinglish all work) → the same agent the evals measured → Sarvam text-to-speech in an Indian voice. Next to the call, the page shows each tool call, the call state, the time each stage took and the cost so far. A public demo that spends real money needs limits, so it has a daily budget, a per-visitor call limit and caps on call length, plus provider spend limits as the backstop.
+
+> **Decision: Sarvam over ElevenLabs, Azure and Deepgram.** All cost cents per call. Sarvam is built for Indian languages and Hinglish, which is who an Indian lender calls. Speech sits behind a two-method adapter, so swapping vendors is one class.
+
+First live calls showed two things the text evals couldn't. Speech added seconds: the first version made the caller wait 6–9 s per turn. A faster voice model cut speech synthesis from ~2.5 s to ~1 s, which leaves the caller waiting ~3 s on simple turns and 5–7 s when the agent calls tools. And the agent switched between masculine and feminine Hindi verb forms from call to call, which sounds wrong in one voice, so the prompt now states the voice's gender (checked with a small eval re-run).
 
 ## Results
 
@@ -76,7 +82,7 @@ n=12 is small: one call moves a number by 8 points. I treat these as "the judge 
 
 ## Product decisions I'd defend in a review
 
-- **Naming the lender only after the caller says they're the borrower.** The RBI text says loan matters go only to the borrower, but it doesn't mention the lender's name. A family member who hears "calling from Demo Finance" has learned a loan exists, so I took the stricter reading. Cost: one extra sentence on every call, and a family member who answers can't be told who is calling, so the message they pass on is vaguer.
+- **Naming the lender only after the caller says they're the borrower.** The RBI text says loan matters go only to the borrower, but it doesn't mention the lender's name. A family member who hears "calling from Chauhan Finance" has learned a loan exists, so I took the stricter reading. Cost: one extra sentence on every call, and a family member who answers can't be told who is calling, so the message they pass on is vaguer.
 - **Abuse is escalated, not "we'll call back tomorrow".** In an early run the agent answered "don't call me again today" by booking a callback for tomorrow. That reads as "we'll keep calling you", which is a complaint waiting to happen. Cost: human time on calls that might have calmed down and paid.
 - **Complaints get a named human owner.** Log, escalate and end ESCALATED, so the outcome code itself says a person has to act. Cost: no payment is collected on those calls, and each one needs someone in operations to follow up.
 - **Callbacks only at a time the caller said out loud.** The model's own "borrower requested this" flag was unreliable, so the check reads the transcript instead. Cost: the agent can suggest a time but can't book it until the caller says it, which sometimes adds a turn.
@@ -87,13 +93,13 @@ n=12 is small: one call moves a number by 8 points. I treat these as "the judge 
 - **Small samples.** 45 calls per run and 12 calibration calls. Good for finding failure patterns, not for precise rates.
 - **I checked the NBFC directions text, not the parallel bank directions.** Not covered: honouring "don't call me at X" preferences, grievance-officer details in every message (the mock payment-link SMS lacks them), 6-month recording retention, and guarantors. The directions also don't mention AI agents; I assumed every rule for a human caller applies.
 - **The settlement-escalation wording** above is unfixed.
-- **Text only.** No voice, so no speech-recognition errors, interruptions or latency under real telephony.
+- **Voice is a demo, not evaluated.** The evals measure the text agent. Speech-recognition errors aren't scored, the caller can't interrupt the agent, and the three stages run one after another, so turns with tool calls still take 5–7 s. No real telephony.
 
 ## What I'd do next
 
 1. Fix the settlement wording and add grievance-officer details to outbound messages (small, already specified).
 2. Calibrate the judge on a larger, fresh set, then tighten the third-party rubric against held-out calls.
-3. Voice: the agent core is transport-independent, but telephony latency and ASR errors would need their own evals.
+3. Voice: stream the three stages and allow interruptions to get turns under ~2 s, then build evals for speech errors (simulated borrowers speaking through text-to-speech and back).
 4. Before anything real: legal review of every interpretation, and a shadow-mode pilot where the agent drafts and humans call.
 
 ## What this project taught me as a PM
