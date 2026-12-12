@@ -70,7 +70,7 @@ Copy-Item .env.example .env   # then add your ANTHROPIC_API_KEY
 # Voice web demo (needs ANTHROPIC_API_KEY and SARVAM_API_KEY), then open http://127.0.0.1:8000
 .\.venv\Scripts\python.exe -m uvicorn web.app:app --port 8000
 
-# Tests (128, no API calls)
+# Tests (130, no API calls)
 .\.venv\Scripts\python.exe -m pytest
 ```
 

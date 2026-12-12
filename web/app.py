@@ -24,14 +24,18 @@ from pydantic import BaseModel
 
 import config
 from agent.agent import CollectionsAgent
-from agent.repayment import load_policy
+from agent.repayment import load_policy, overdue_amount
 from agent.tools import CallSession
 from compliance.gate import create_call, evaluate_portfolio, load_rules
 from voice.sarvam import SarvamSpeech, SpeechError, SpeechProvider
 from web.budget import Budget, visitor_id
 
 STATIC_DIR = config.ROOT / "web" / "static"
-OPENING_LINE = "Hello?"  # the borrower picks up; the agent's disclosure comes back as the first reply
+OPENING_LINE = "Hello?"
+# What the tester sees about the borrower they play (a real borrower knows their own loan). The agent never gets
+# these from the page: it learns account details only through get_account after verification.
+DEMO_FIELDS = ["borrower_id", "name", "dpd_bucket", "preferred_language", "dob", "loan_last4", "loan_type", "principal",
+               "emi_amount", "outstanding", "dpd", "state", "past_promises_made", "past_promises_kept"]  # the borrower picks up; the agent's disclosure comes back as the first reply
 
 
 @dataclass
@@ -164,6 +168,7 @@ def create_app(speech: SpeechProvider | None = None, agent_client: Any = None, b
         vid = visitor_id(client_ip(request))
         return {"budget_remaining_usd": round(budget.remaining(), 3), "daily_budget_usd": budget.daily_usd,
                 "calls_left_today": max(0, budget.calls_per_visitor - budget.calls_today(vid)),
+                "calls_per_visitor_per_day": budget.calls_per_visitor,
                 "active_calls": len(calls), "max_concurrent_calls": config.MAX_CONCURRENT_CALLS,
                 "speech_provider": "Sarvam AI", "stt_model": config.SARVAM_STT_MODEL,
                 "tts_model": config.SARVAM_TTS_MODEL, "agent_model": config.AGENT_MODEL,
@@ -186,8 +191,8 @@ def create_app(speech: SpeechProvider | None = None, agent_client: Any = None, b
         ok = gated[gated.allowed]
         for bucket in ["1-30", "31-60", "61-90", "90+"]:
             for r in ok[ok.dpd_bucket == bucket].head(2).to_dict("records"):
-                demo.append(_clean({k: r[k] for k in ["borrower_id", "name", "dpd_bucket", "preferred_language",
-                                                      "dob", "loan_last4"]}))
+                demo.append(_clean({**{k: r.get(k) for k in DEMO_FIELDS},
+                                    "overdue": overdue_amount(float(r["emi_amount"]), int(r["dpd"]), float(r["outstanding"]))}))
         return {"sim_now": config.AS_OF.isoformat(), "total": len(gated), "contactable": int(gated.allowed.sum()),
                 "blocked_reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])),
                 "call_list": call_list, "demo_borrowers": demo}
