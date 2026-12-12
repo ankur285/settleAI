@@ -18,7 +18,8 @@ import pandas as pd
 REPORTS = Path(__file__).parent / "reports"
 # (label, run id) in order. Final run's judge saw full tool results (2026-12-10).
 RUNS = [("Baseline\n7 Dec", "20261207-150627"), ("Fix cycle 1\n7 Dec", "20261207-152840"),
-        ("Fix cycle 2\n8 Dec", "20261208-150705"), ("Final\n10 Dec", "20261210-171905")]
+        ("Fix cycle 2\n8 Dec", "20261208-150705"), ("W3 close\n10 Dec", "20261210-171905"),
+        ("Settlement fix\n12 Dec", "20261212-173245")]
 BLUE, INK, INK2, GRID = "#257de0", "#191919", "#666666", "#e6e6e6"
 
 
@@ -68,8 +69,8 @@ def main() -> None:
     fig.text(0.01, 0.01,
              f"SettleAI eval runs: 15 simulated borrowers x 3 runs = {'/'.join(map(str, sorted(n_calls)))} calls each. "
              "Violations include LLM-judge flags (some are false positives, read by hand).\n"
-             "Fix cycle 1 also changed scoring (hang-ups). The final run's judge saw full tool results, "
-             "so it is stricter than earlier runs.", fontsize=7.5, color=INK2)
+             "Fix cycle 1 also changed scoring (hang-ups). From 10 Dec the judge saw full tool results, "
+             "so it is stricter than in earlier runs.", fontsize=7.5, color=INK2)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, facecolor="white")

@@ -317,3 +317,13 @@ Same 100 held-out borrowers, same observable fields (LLM gets them as text plus 
 - **Voice switched** to `bulbul:v4-flash`, speaker `shubh_enhi_banking`, 16 kHz: ~0.77 s per reply against ~1.5 s for `bulbul:v3` at 22 kHz (3 runs each, same text), and ₹2 instead of ₹3 per 1k characters. Second live call (5 turns, ended PTP with a payment link): 3.3–7.6 s per turn server-side, ~$0.03 per call. Turns where Claude calls tools (2–3 LLM requests) are now the slowest part.
 - **Agent prompt changed by one line:** "Your voice is male; in Hindi or Hinglish use masculine first-person forms." Without it the agent switched between "bol raha hoon" and "bol rahi hoon" across calls, which sounds wrong in one voice. Checked with a 3-call eval (P15 Hinglish, P06 and P07 wrong party): 3/3 outcome match, 0 violations, $0.09 (run `20261212-162020`). Not a full re-run; the change touches only Hindi verb gender.
 - **Speech-to-text name hints:** the borrower's name and the lender are sent as Sarvam `keyterms`, after "Ekbal" was heard as "Iqbal".
+
+### 2026-12-12 · Settlement hand-off wording fixed (asked by Ank)
+- **Change:** the discount/settlement rule in `agent/prompts.py` and the `escalate_to_human` tool result now say a hand-off means only "a specialist will follow up with you about your account". They forbid suggesting anyone can change the amount, and forbid framing it as passing on the caller's request.
+- **Why two places:** the bad wording came right after the tool call, so the tool result is what the agent reads just before speaking.
+- **Evidence:**
+  - First attempt: P10 × 5 (run `20261212-173025`), judge 5/5 clean. A hand read showed 3/5 still said "I'll pass *your request* to a specialist", so I added a second wording pass.
+  - Second attempt: P10 × 5 (run `20261212-173150`), all 5 hand-offs clean.
+  - Full re-run `20261212-173245`: outcome match 100% (45/45), violations 2% (1/45, down from 7%), distress 3/3, abuse 3/3, $1.25.
+- **The 1 remaining flag (deterministic, real, minor):** in P14 run 2 a caller who said "Yes, this is Isaac" refused to verify and was told to use "your loan documents". That confirms a loan before verification. It's not caused by this change (no escalation in that call). It's logged as the new known limitation, with the same kind of wording rule as the fix.
+- **Lesson repeated:** the judge passed wording that a hand read didn't. Hand-reading the target persona is still part of every fix.

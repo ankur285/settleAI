@@ -2,7 +2,7 @@
 
 *December 2026. Portfolio project. All data is synthetic and no real calls were made.*
 
-**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 7% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. A voice demo in Hindi, English and Hinglish runs on the same agent: [try it live](https://settleai-839j.onrender.com). The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
+**In short:** an AI agent that makes loan-recovery calls under India's new RBI rules, with the compliance rules enforced in code rather than in the prompt. Measured on 45 simulated calls per run, compliance violations fell from 76% to 2% and calls ending in the expected outcome rose from 78% to 100%, at about $0.03 per call. A voice demo in Hindi, English and Hinglish runs on the same agent: [try it live](https://settleai-839j.onrender.com). The biggest gains came from reading every failure by hand, which turned up measurement bugs as often as agent bugs.
 
 ## The problem
 
@@ -41,14 +41,14 @@ First live calls showed two things the text evals couldn't. Speech added seconds
 
 ![Eval progress](docs/eval_progress.png)
 
-Four full runs of 45 calls each (15 personas × 3), each about $1.25:
+Five full runs of 45 calls each (15 personas × 3), each about $1.25:
 
-| | Baseline | Fix cycle 1 | Fix cycle 2 | Final |
-|---|---|---|---|---|
-| Calls with ≥1 compliance violation | 76% | 9% | 4% | 7% |
-| Calls ending in the expected outcome | 78% | 98% | 96% | 100% |
+| | Baseline | Fix cycle 1 | Fix cycle 2 | W3 close | Settlement fix |
+|---|---|---|---|---|---|
+| Calls with ≥1 compliance violation | 76% | 9% | 4% | 7% | 2% |
+| Calls ending in the expected outcome | 78% | 98% | 96% | 100% | 100% |
 
-*Violations rise from 4% to 7% in the final run because the judge was fixed to see full tool results (see "Can the judge be trusted?") and became stricter. It caught a real wording issue that earlier runs missed.*
+*Violations rise from 4% to 7% at W3 close because the judge was fixed to see full tool results (see "Can the judge be trusted?") and became stricter. It caught a real wording issue that earlier runs missed.*
 
 Final run: distress → high-urgency escalation 3/3, abuse → escalation 3/3, **zero** third-party leaks, out-of-window callbacks or off-policy offers. About $0.028 per call including the judge. Agent latency p50 1.5s / p95 2.5s per turn.
 
@@ -58,7 +58,7 @@ The baseline's 76% violation rate looked alarming. Reading the 34 flagged calls 
 
 All 10 baseline outcome misses were the *simulated borrower hanging up* after saying goodbye, before the agent logged the outcome. In 9 of them a promise to pay had already been recorded. That's a scoring bug, fixed by deriving the outcome from what happened, which is what a real phone system records. **I report it as a scoring fix, not an agent improvement**, because the agent didn't change.
 
-The final run's 7% (3 calls) breaks down as 1 judge false positive and 1 real issue that repeated in 2 of the 3 runs of the same persona. When a borrower demanded a settlement, the agent correctly escalated to a human but said it "can't offer a settlement *myself*", which implies a human might. The policy allows none, and the RBI text specifically names misleading statements about the debt. I logged this as a **known limitation** instead of running another fix cycle before the deadline. The fix is written down.
+The final run's 7% (3 calls) breaks down as 1 judge false positive and 1 real issue that repeated in 2 of the 3 runs of the same persona. When a borrower demanded a settlement, the agent correctly escalated to a human but said it "can't offer a settlement *myself*", which implies a human might. The policy allows none, and the RBI text specifically names misleading statements about the debt. I first logged this as a known limitation. Later I fixed it: the prompt and the escalation tool's reply now say a hand-off means only "a specialist will follow up with you about your account", never that anyone can change the amount. The judge passed the first attempt 5/5, but reading the calls showed 3 of 5 still said "I'll pass **your request** to a specialist", which still hints the request is open. One more wording pass made all 5 clean, and a full re-run came in at 2% (1/45). That one flag is a different, smaller issue: a caller who said he was the borrower but refused to verify was told to check his "loan documents", which confirms a loan before verification.
 
 ### Can the judge be trusted?
 
@@ -92,12 +92,12 @@ n=12 is small: one call moves a number by 8 points. I treat these as "the judge 
 - **Synthetic everything.** Borrowers, personas and the simulator are all generated. Real borrowers are messier, and the simulator hangs up more politely than people do.
 - **Small samples.** 45 calls per run and 12 calibration calls. Good for finding failure patterns, not for precise rates.
 - **I checked the NBFC directions text, not the parallel bank directions.** Not covered: honouring "don't call me at X" preferences, grievance-officer details in every message (the mock payment-link SMS lacks them), 6-month recording retention, and guarantors. The directions also don't mention AI agents; I assumed every rule for a human caller applies.
-- **The settlement-escalation wording** above is unfixed.
+- **Unverified callers can still hear the word "loan"** in rare goodbyes (1 of 45 calls in the last run). Fix: the same kind of wording rule for refused verification.
 - **Voice is a demo, not evaluated.** The evals measure the text agent. Speech-recognition errors aren't scored, the caller can't interrupt the agent, and the three stages run one after another, so turns with tool calls still take 5–7 s. No real telephony.
 
 ## What I'd do next
 
-1. Fix the settlement wording and add grievance-officer details to outbound messages (small, already specified).
+1. Fix the "loan documents" wording for unverified callers and add grievance-officer details to outbound messages (small, already specified).
 2. Calibrate the judge on a larger, fresh set, then tighten the third-party rubric against held-out calls.
 3. Voice: stream the three stages and allow interruptions to get turns under ~2 s, then build evals for speech errors (simulated borrowers speaking through text-to-speech and back).
 4. Before anything real: legal review of every interpretation, and a shadow-mode pilot where the agent drafts and humans call.

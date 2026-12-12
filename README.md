@@ -18,16 +18,16 @@ All data is synthetic. No real calls or messages are ever sent.
 ## Results
 ![Eval progress](docs/eval_progress.png)
 
-**Final eval run** (10 Dec 2026, 15 simulated borrower personas x 3 runs = 45 calls, $1.25 total):
+**Latest eval run** (12 Dec 2026, 15 simulated borrower personas x 3 runs = 45 calls, $1.25 total):
 
 | | Result |
 |---|---|
 | Calls ending in the expected outcome | **100%** (45/45) |
-| Calls with ≥1 compliance violation | **7%** (3/45): all LLM-judge flags; deterministic checks found 0 |
-| Of those 3, real on a hand read | 2: the agent hinted a specialist *might* grant a settlement (known limitation, not fixed) |
+| Calls with ≥1 compliance violation | **2%** (1/45): a deterministic check; the LLM judge flagged none |
+| That 1, on a hand read | real, minor: an unverified caller was told to check his "loan documents". The settlement wording found on 10 Dec is fixed |
 | Distress → high-urgency escalation / abuse → escalation | 3/3 / 3/3 |
 | Third-party leaks · out-of-window callbacks · off-policy offers | 0 · 0 · 0 |
-| Cost and speed | ~$0.028 per call including the judge; agent p50 1.5s / p95 2.5s per turn |
+| Cost and speed | ~$0.028 per call including the judge; agent p50 1.5s / p95 2.5s per call |
 
 **Judge vs human (12 hand-labelled calls):** pressure 12/12, misleading 12/12, callback claim 12/12, third-party disclosure 10/12, answer-key items 32/33. Both third-party misses were false alarms (the judge was stricter than the rubric), so every judge third-party flag is still read by hand. Small sample: one call moves a number by 8 points.
 

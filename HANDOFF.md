@@ -97,7 +97,7 @@ Status 2026-12-07: everything up to and including fix cycle 1 is done and pushed
 1. **Judge calibration: DONE (2026-12-10).** Final agreement is in `DECISIONS.md` ("Judge calibration: final"). Third-party is 83% (judge false positives in the strict direction), so every judge third-party flag still gets read by hand.
 2. **Fix cycle 2: DONE (2026-12-08).**
 3. **Judge fix: DONE (2026-12-10).** `callback_request_genuine` is forced N/A in code; tool results are no longer truncated in the judge's transcript.
-4. **W3 closed (2026-12-10)** on run `20261210-171905`. Known limitation: P10 settlement-escalation wording.
+4. **W3 closed (2026-12-10)** on run `20261210-171905`. Known limitation: P10 settlement-escalation wording (fixed 12 Dec, run `20261212-173245`: 1/45 violations, an unverified caller heard "loan documents").
 5. **W4 = case study.** (An earlier note here said "no voice/UI"; Ank never decided that. See DECISIONS, Weekend 4b.) Done on branch `docs/case-study`: README results plus `docs/eval_progress.png` (`python -m evals.make_charts`), [RBI] check against the final NBFC text (DECISIONS, Weekend 4), `CASE_STUDY.md` draft. Reviewed, edited, merged and pushed 12 Dec. Ank publishes when ready.
 6. **W4b voice demo: built and live-tested 12 Dec** on branch `feat/voice-ui`. Sarvam `saaras:v4` STT + `bulbul:v4-flash` TTS (`shubh_enhi_banking`), spending caps in `web/budget.py`, `render.yaml`. ~$0.03 per call; caller waits ~3 s on simple turns, 5–7 s when the agent calls tools. **Next:** push, deploy on Render (Ank enters keys), Anthropic console spend limit, then streaming as the latency fix.
 

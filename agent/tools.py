@@ -269,7 +269,10 @@ def escalate_to_human(s: CallSession, reason: str, urgency: str) -> dict:
     _stop_collection(s, f"escalated ({urgency})")
     s.write("escalations.jsonl", s.escalation)
     return {"escalated": True, "urgency": urgency, "collection_stopped": True,
-            "next_steps": "A human specialist will follow up. Do not continue collecting on this call."}
+            "next_steps": "A human specialist will follow up about the account. Tell the caller only that, once. Do "
+                          "not present it as passing on their request, and do not suggest the specialist can change "
+                          "the amount owed or approve a discount, waiver or settlement. Do not continue collecting "
+                          "on this call."}
 
 
 def end_call(s: CallSession, outcome_code: str) -> dict:
