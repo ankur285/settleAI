@@ -52,7 +52,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .text-form input { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .msg { min-height: 20px; font-size: 13px; color: var(--warn); margin: 8px 0 0; }
 
-.latency .row { display: grid; grid-template-columns: 52px 1fr 58px; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; }
+.latency .row { display: grid; grid-template-columns: 96px 1fr 50px; white-space: nowrap; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; }
 .bar { height: 10px; border-radius: 5px; }
 .bar.stt { background: var(--stt); } .bar.llm { background: var(--llm); } .bar.tts { background: var(--tts); } .bar.wait { background: var(--ink); }
 .latency .num { text-align: right; font-variant-numeric: tabular-nums; }
