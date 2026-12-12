@@ -30,7 +30,7 @@ CACHE_PRICING = {
 }
 
 # --- Agent ---
-LENDER_NAME = "Chauhan Finance"  # fictional lender
+LENDER_NAME = "HFC Finance"  # fictional lender
 AGENT_EFFORT = os.getenv("AGENT_EFFORT", "low")  # low = fastest replies (voice later); revisit with evals
 AGENT_MAX_TOKENS = 8000
 MAX_TOOL_STEPS_PER_TURN = 8   # API calls within one agent turn before we stop the loop
