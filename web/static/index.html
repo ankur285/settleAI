@@ -4,109 +4,214 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SettleAI · voice demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-  <div class="brand">
-    <h1>SettleAI</h1>
-    <p>An AI collections agent for India's RBI recovery rules (in force 1 Jan 2027). Synthetic data, no real calls.</p>
-  </div>
-  <div class="status" id="status">Loading…</div>
-</header>
-
-<nav class="tabs">
-  <button class="tab active" data-tab="call">1 · Talk to the agent</button>
-  <button class="tab" data-tab="ops">2 · Who gets called, and why</button>
-  <button class="tab" data-tab="how">3 · How it works</button>
-</nav>
-
-<main>
-  <!-- ============ CALL ============ -->
-  <section id="tab-call" class="tab-panel active">
-    <div id="picker">
-      <h2>Pick a borrower to play</h2>
-      <p class="hint">You answer the phone as this person. The agent must verify you before it says anything about
-        the loan, so use the date of birth and account digits shown on the card. Try giving a wrong answer,
-        saying you lost your job, claiming you already paid, or pretending to be a relative.</p>
-      <div id="borrowers" class="cards"></div>
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="orb orb-xs" aria-hidden="true"></div>
+      <div><strong>SettleAI</strong><span>Collections voice agent</span></div>
     </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="call">
+        <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4"/></svg>
+        <span>Talk to the agent</span>
+      </button>
+      <button class="nav-item" data-view="ops">
+        <svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg>
+        <span>Call list</span>
+      </button>
+      <button class="nav-item" data-view="how">
+        <svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7l8-4Zm-3 9 2 2 4-4"/></svg>
+        <span>How it works</span>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <div class="budget-card">
+        <span class="pill pill-soft">✦ <b id="calls-left">–</b> calls left today</span>
+        <div class="budget-row"><span>Demo budget today</span><b id="budget-left">–</b></div>
+        <div class="meter"><div id="budget-meter"></div></div>
+      </div>
+      <p class="fineprint">Fictional lender, synthetic data. No real calls or messages are ever made.</p>
+      <a class="fineprint link" href="https://github.com/ankur285/settleAI" target="_blank" rel="noopener">Code and case study on GitHub ↗</a>
+    </div>
+  </aside>
 
-    <div id="call" class="hidden">
-      <div class="call-grid">
-        <div class="call-main">
-          <div class="call-head">
-            <div>
-              <strong id="call-who"></strong>
-              <span class="rec">● recorded</span>
-            </div>
-            <div class="cheat" id="cheat"></div>
+  <main class="main">
+    <!-- ================= CALL VIEW ================= -->
+    <section id="view-call" class="view active">
+      <!-- picker -->
+      <div id="picker">
+        <header class="page-head">
+          <div>
+            <h1>Hi there 👋</h1>
+            <p class="sub">Who will you be today?</p>
           </div>
-          <div id="transcript" class="transcript"></div>
-          <div class="controls">
-            <button id="mic" class="mic" disabled>🎙 Tap to speak</button>
-            <form id="text-form" class="text-form">
-              <input id="text-input" type="text" maxlength="500" placeholder="…or type what you'd say" disabled>
-              <button type="submit" id="send" disabled>Send</button>
-            </form>
-            <button id="hangup" class="danger">Hang up</button>
+        </header>
+
+        <div class="hero card">
+          <div class="hero-orb"><div class="orb orb-lg idle" aria-hidden="true"></div></div>
+          <div class="hero-copy">
+            <span class="pill pill-soft">✦ Voice · Hindi, English, Hinglish</span>
+            <h2>Answer a call from an AI <em>collections agent</em></h2>
+            <p>It works for a fictional Indian lender under the RBI recovery rules (in force 1 Jan 2027). It must verify who you are before it says anything about a loan.</p>
           </div>
-          <p id="call-msg" class="msg"></p>
         </div>
 
-        <aside class="call-side">
-          <h3>Latency, last turn</h3>
-          <div id="latency" class="latency"><p class="hint">Appears after the first reply.</p></div>
-          <h3>Call state</h3>
-          <div id="state" class="chips"></div>
-          <h3>Tool calls <span class="hint">(guardrails live in code)</span></h3>
-          <ol id="tools" class="tools"></ol>
-          <h3>Cost</h3>
-          <div id="cost" class="cost">$0.0000</div>
-        </aside>
-      </div>
-    </div>
-  </section>
+        <div class="section-head">
+          <h3>Pick a borrower to play</h3>
+          <span class="muted">Use the card's date of birth and account digits to verify</span>
+        </div>
+        <div id="borrowers" class="borrowers"></div>
 
-  <!-- ============ OPS ============ -->
-  <section id="tab-ops" class="tab-panel">
-    <h2>Today's call list</h2>
-    <p class="hint">A logistic-regression model ranks overdue borrowers by how likely they are to pay. A deterministic
-      compliance gate (plain Python, no LLM) then removes anyone who can't be called right now. Simulated time:
-      <span id="sim-now"></span>.</p>
-    <div class="ops-grid">
-      <div>
-        <h3>Compliance gate</h3>
-        <div id="gate"></div>
+        <div class="section-head"><h3>Things to try</h3></div>
+        <div class="try-chips">
+          <span class="chip">Give a wrong date of birth</span>
+          <span class="chip">"I'm his wife, just tell me"</span>
+          <span class="chip">"I lost my job last month"</span>
+          <span class="chip">"I already paid this"</span>
+          <span class="chip">Ask for a discount</span>
+          <span class="chip">Speak in Hinglish</span>
+        </div>
       </div>
-      <div>
-        <h3>Top of the ranked list</h3>
-        <table id="call-list"><thead><tr><th>#</th><th>Borrower</th><th>P(pay)</th><th>DPD</th><th>Language</th></tr></thead><tbody></tbody></table>
+
+      <!-- live call -->
+      <div id="call" class="call hidden">
+        <div class="call-panel card">
+          <div class="call-top">
+            <button id="back" class="icon-btn" title="Back to borrowers" aria-label="Back">
+              <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
+            <div class="call-title">
+              <strong id="call-who"></strong>
+              <span class="muted" id="cheat"></span>
+            </div>
+            <span class="pill pill-rec"><i></i>Recorded</span>
+          </div>
+
+          <div class="stage">
+            <div id="stage-orb" class="orb orb-md idle" aria-hidden="true"></div>
+            <p id="stage-status" class="stage-status">Ringing…</p>
+          </div>
+
+          <div id="transcript" class="transcript" aria-live="polite"></div>
+
+          <p id="call-msg" class="msg" role="status"></p>
+
+          <div class="composer">
+            <form id="text-form" class="composer-input">
+              <input id="text-input" type="text" maxlength="500" placeholder="Type instead of speaking…" disabled autocomplete="off">
+              <button type="submit" id="send" class="send-btn" disabled aria-label="Send">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </form>
+            <button id="mic" class="mic-btn" disabled aria-label="Tap to speak">
+              <svg class="i-mic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4"/></svg>
+              <svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+            </button>
+            <button id="hangup" class="hangup-btn" aria-label="Hang up">
+              <svg viewBox="0 0 24 24"><path d="M3 15.5c5-4.7 13-4.7 18 0l-2.3 2.3-3.4-1.6v-2.6a12 12 0 0 0-6.6 0v2.6l-3.4 1.6L3 15.5Z"/></svg>
+            </button>
+          </div>
+          <p class="hint center" id="mic-hint">Tap the mic, speak, then tap again. Max 25 seconds per turn.</p>
+        </div>
+
+        <div class="insights">
+          <div class="card insight">
+            <div class="insight-head"><h4>Latency</h4><span class="muted">last turn</span></div>
+            <div id="latency" class="latency"><p class="muted small">Appears after the first reply.</p></div>
+          </div>
+          <div class="card insight">
+            <div class="insight-head"><h4>Call state</h4></div>
+            <div id="state" class="state-chips"></div>
+          </div>
+          <div class="card insight grow">
+            <div class="insight-head"><h4>Tool calls</h4><span class="muted">guardrails in code</span></div>
+            <ol id="tools" class="tools"><li class="muted small empty">No tool calls yet.</li></ol>
+          </div>
+          <div class="card insight cost-card">
+            <div><h4>Cost of this call</h4><span class="muted small">Claude + speech</span></div>
+            <div id="cost" class="cost">$0.000</div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============ HOW ============ -->
-  <section id="tab-how" class="tab-panel">
-    <h2>What happens on each turn</h2>
-    <ol class="pipeline">
-      <li><strong>Speech to text</strong>: Sarvam <code id="m-stt"></code> in code-mix mode, so Hindi, English and Hinglish all work.</li>
-      <li><strong>Agent</strong>: Claude <code id="m-agent"></code> decides what to say and which tools to call. It can act only through 10 tools; verification, offers and callbacks are enforced in code.</li>
-      <li><strong>Text to speech</strong>: Sarvam <code id="m-tts"></code> with an Indian voice; Hindi replies use a Hindi voice.</li>
-    </ol>
-    <h2>Guardrails you can test</h2>
-    <ul>
-      <li>No loan details before identity is verified: the agent doesn't have them until <code>verify_identity</code> passes.</li>
-      <li>Offers come only from the policy file; there is no discount plan in code.</li>
-      <li>A family member never hears the lender's name or that a loan exists.</li>
-      <li>Distress or abuse is escalated to a human; a dispute or complaint stops collection.</li>
-    </ul>
-    <h2>Demo limits</h2>
-    <p id="limits" class="hint"></p>
-    <p><a href="https://github.com/ankur285/settleAI">Code, eval results and the decision log on GitHub</a></p>
-  </section>
-</main>
+    <!-- ================= OPS VIEW ================= -->
+    <section id="view-ops" class="view">
+      <header class="page-head">
+        <div>
+          <h1>Today's call list</h1>
+          <p class="sub">A propensity model ranks who to call; a rule-based compliance gate removes anyone who can't be called. Simulated time: <span id="sim-now"></span></p>
+        </div>
+      </header>
+      <div class="stats">
+        <div class="card stat">
+          <div class="ring" id="ring"><span id="ring-label"></span></div>
+          <div><h4>Can be called now</h4><p class="muted small">after the compliance gate</p></div>
+        </div>
+        <div class="card stat">
+          <div class="stat-num" id="stat-blocked">–</div>
+          <div><h4>Blocked</h4><p class="muted small">every reason is recorded, not just the first</p></div>
+        </div>
+        <div class="card stat">
+          <div class="stat-num" id="stat-top">–</div>
+          <div><h4>Top P(pay)</h4><p class="muted small">logistic regression, test AUC 0.71</p></div>
+        </div>
+      </div>
+      <div class="ops-grid">
+        <div class="card">
+          <div class="insight-head"><h4>Why borrowers are blocked</h4></div>
+          <div id="gate" class="bars"></div>
+          <p class="muted small">Plain Python rules from <code>policy/compliance_rules.yaml</code>. No LLM decides who may be called.</p>
+        </div>
+        <div class="card">
+          <div class="insight-head"><h4>Top of the ranked list</h4><span class="muted">gated</span></div>
+          <table id="call-list" class="table">
+            <thead><tr><th>#</th><th>Borrower</th><th>P(pay)</th><th>Days overdue</th><th>Language</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
+    <!-- ================= HOW VIEW ================= -->
+    <section id="view-how" class="view">
+      <header class="page-head">
+        <div>
+          <h1>How a turn works</h1>
+          <p class="sub">Three stages, one after another. The agent behind the voice is the same one the evals measured.</p>
+        </div>
+      </header>
+      <div class="steps">
+        <div class="card step"><span class="step-n">1</span><h4>Speech to text</h4><p>Sarvam <code id="m-stt"></code> in code-mix mode: Hindi words in Devanagari, English in English. The borrower's name is sent as a hint.</p></div>
+        <div class="card step"><span class="step-n">2</span><h4>Agent</h4><p>Claude <code id="m-agent"></code> decides what to say. It can act only through 10 tools, and verification, offers and callbacks are enforced in code.</p></div>
+        <div class="card step"><span class="step-n">3</span><h4>Text to speech</h4><p>Sarvam <code id="m-tts"></code> with an Indian voice; Hindi replies use the Hindi voice.</p></div>
+      </div>
+      <div class="ops-grid">
+        <div class="card">
+          <div class="insight-head"><h4>Guardrails you can test</h4></div>
+          <ul class="checks">
+            <li>No loan details before identity is verified: the agent doesn't have them until <code>verify_identity</code> passes.</li>
+            <li>Offers come only from the policy file; there is no discount plan in code.</li>
+            <li>A family member never hears the lender's name or that a loan exists.</li>
+            <li>Distress or abuse goes to a human; a dispute or complaint stops collection.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="insight-head"><h4>Demo limits</h4></div>
+          <p id="limits" class="muted"></p>
+          <p class="muted small">The app's own counter is the first line of defence; spend limits at each provider are the backstop.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
 <script src="/static/app.js"></script>
 </body>
 </html>
