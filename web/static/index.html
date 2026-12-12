@@ -116,6 +116,10 @@
         </div>
 
         <div class="insights">
+          <div class="card insight loan-card">
+            <div class="insight-head"><h4>Your loan</h4><span class="muted">what you know as the borrower</span></div>
+            <div id="loan" class="loan"></div>
+          </div>
           <div class="card insight">
             <div class="insight-head"><h4>Latency</h4><span class="muted">last turn</span></div>
             <div id="latency" class="latency"><p class="muted small">Appears after the first reply.</p></div>
@@ -178,32 +182,121 @@
     <section id="view-how" class="view">
       <header class="page-head">
         <div>
-          <h1>How a turn works</h1>
-          <p class="sub">Three stages, one after another. The agent behind the voice is the same one the evals measured.</p>
+          <h1>How SettleAI works</h1>
+          <p class="sub">An AI collections agent for Indian lenders, built for the RBI's recovery rules that take effect on 1 January 2027. Each part uses the simplest tool that can be trusted with the job: classic ML to rank, plain rules to gate, an LLM only for the conversation, and evals to measure all of it.</p>
         </div>
       </header>
-      <div class="steps">
-        <div class="card step"><span class="step-n">1</span><h4>Speech to text</h4><p>Sarvam <code id="m-stt"></code> in code-mix mode: Hindi words in Devanagari, English in English. The borrower's name is sent as a hint.</p></div>
-        <div class="card step"><span class="step-n">2</span><h4>Agent</h4><p>Claude <code id="m-agent"></code> decides what to say. It can act only through 10 tools, and verification, offers and callbacks are enforced in code.</p></div>
-        <div class="card step"><span class="step-n">3</span><h4>Text to speech</h4><p>Sarvam <code id="m-tts"></code> with an Indian voice; Hindi replies use the Hindi voice.</p></div>
+
+      <div class="flow">
+        <div class="flow-step"><span class="step-n">1</span><b>Who to call</b><small>ML propensity model</small></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><span class="step-n">2</span><b>Can we call?</b><small>Deterministic compliance gate</small></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step dark"><span class="step-n">3</span><b>The call</b><small>LLM agent + voice</small></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step"><span class="step-n">4</span><b>Did it behave?</b><small>Simulated borrowers + judge</small></div>
       </div>
-      <div class="ops-grid">
-        <div class="card">
-          <div class="insight-head"><h4>Guardrails you can test</h4></div>
+
+      <div class="how-grid">
+        <article class="card how-card">
+          <span class="kicker">1 · Machine learning</span>
+          <h3>Rank who is most likely to pay</h3>
+          <p>A logistic-regression model scores 500 synthetic overdue borrowers on 18 observable features: loan size and EMI, days past due, promise history (made, kept, keep rate), recent contact attempts, and flags such as disputes or complaints. Name, age, state and language are deliberately left out.</p>
+          <div class="kv">
+            <div><b>0.71</b><small>test AUC (logistic regression)</small></div>
+            <div><b>0.68</b><small>gradient boosting, not chosen</small></div>
+            <div><b>40%</b><small>pay rate in the top 10%, vs 27% base</small></div>
+          </div>
+          <p class="note"><b>Why not an LLM here?</b> On the same 100 borrowers Claude ranked slightly worse (AUC 0.64 vs 0.66), cost about $2 per 1,000 borrowers and took 2 s each. The model costs nothing and runs instantly.</p>
+        </article>
+
+        <article class="card how-card">
+          <span class="kicker">2 · Compliance gate</span>
+          <h3>Rules in code, never in a model</h3>
+          <p>Before any call connects, plain Python checks the borrower against <code>policy/compliance_rules.yaml</code>. It returns every reason a call is blocked, not just the first, so operations can see who opens up later and who never will.</p>
           <ul class="checks">
-            <li>No loan details before identity is verified: the agent doesn't have them until <code>verify_identity</code> passes.</li>
-            <li>Offers come only from the policy file; there is no discount plan in code.</li>
-            <li>A family member never hears the lender's name or that a loan exists.</li>
-            <li>Distress or abuse goes to a human; a dispute or complaint stops collection.</li>
+            <li>Calls only between 08:00 and 19:00 local time, unless the borrower asked for another time</li>
+            <li>At most 3 attempts a day and 10 in 7 days</li>
+            <li>No calls with an open dispute, complaint, legal hold or do-not-contact flag</li>
+            <li>Every call recorded, and the borrower told so in the first sentence</li>
           </ul>
+        </article>
+
+        <article class="card how-card wide">
+          <span class="kicker">3 · The LLM agent</span>
+          <h3>Claude talks; code decides what it can do</h3>
+          <p>The agent (<code id="m-agent"></code>) holds the conversation, but every consequential action goes through one of 10 tools, and the guardrails live inside the tools rather than in the prompt.</p>
+          <div class="tool-chips">
+            <span>verify_identity</span><span>get_account</span><span>get_repayment_options</span><span>record_promise_to_pay</span><span>send_payment_link</span>
+            <span>log_dispute</span><span>log_complaint</span><span>schedule_callback</span><span>escalate_to_human</span><span>end_call</span>
+          </div>
+          <div class="guard-grid">
+            <div><b>Nothing to leak before verification</b><p>The prompt holds no loan details. <code>get_account</code> refuses until the date of birth and account digits match, and the agent never sees the right answers.</p></div>
+            <div><b>Offers only from policy</b><p>Repayment plans come from a policy file by overdue bucket. There is no discount plan in code, so no one can talk the agent into one.</p></div>
+            <div><b>Privacy for family members</b><p>A relative who answers never hears the lender's name or that a loan exists.</p></div>
+            <div><b>People first</b><p>Distress or abuse goes to a human. A dispute or complaint stops collection on the spot.</p></div>
+          </div>
+        </article>
+
+        <article class="card how-card">
+          <span class="kicker">4 · Evaluation</span>
+          <h3>Measured, not assumed</h3>
+          <p>15 simulated borrowers (a forgetful payer, job loss, medical hardship, "I already paid", a pushy relative, an abusive caller, a Hinglish speaker and more) each have a hidden answer key. Claude Haiku plays them against the real agent; deterministic checks and an LLM judge score every call.</p>
+          <table class="mini-table">
+            <thead><tr><th></th><th>First run</th><th>Final</th></tr></thead>
+            <tbody>
+              <tr><td>Calls with a compliance violation</td><td>76%</td><td><b>7%</b></td></tr>
+              <tr><td>Calls ending in the expected outcome</td><td>78%</td><td><b>100%</b></td></tr>
+            </tbody>
+          </table>
+          <p class="note">The biggest jump came from one word: asking for the "loan account number" told family members a loan existed. The judge itself was checked against 12 hand-labelled calls.</p>
+        </article>
+
+        <article class="card how-card">
+          <span class="kicker">5 · Voice</span>
+          <h3>Speech built for India</h3>
+          <p>Each turn runs three steps in order:</p>
+          <ol class="pipeline">
+            <li><b>Speech to text</b> with Sarvam <code id="m-stt"></code> in code-mix mode: Hindi in Devanagari, English in English, with the borrower's name as a hint.</li>
+            <li><b>Agent</b> decides the reply and any tool calls.</li>
+            <li><b>Text to speech</b> with Sarvam <code id="m-tts"></code>, a male banking voice that handles Hindi and English.</li>
+          </ol>
+          <p class="note">About 3 s of waiting on simple turns and 5–7 s when tools run, around $0.03 a call. Streaming the three steps is the next improvement.</p>
+        </article>
+      </div>
+
+      <div class="card stack-card">
+        <div class="insight-head"><h4>Tech stack</h4><span class="muted">all open source except the two model APIs</span></div>
+        <div class="stack">
+          <div><small>Language</small><b>Python 3.13</b></div>
+          <div><small>ML</small><b>scikit-learn, pandas, NumPy</b></div>
+          <div><small>LLM</small><b>Claude Sonnet (agent, judge), Haiku (simulated borrowers)</b></div>
+          <div><small>Speech</small><b>Sarvam AI: Saaras + Bulbul</b></div>
+          <div><small>Web</small><b>FastAPI, Uvicorn, plain HTML/CSS/JS</b></div>
+          <div><small>Rules &amp; data</small><b>YAML policies, Pydantic, synthetic data (Faker en_IN)</b></div>
+          <div><small>Storage</small><b>JSONL call logs, SQLite spend ledger</b></div>
+          <div><small>Quality</small><b>130 pytest tests, eval harness, LLM judge</b></div>
+          <div><small>Hosting</small><b>Render</b></div>
         </div>
+      </div>
+
+      <div class="ops-grid limits-row">
         <div class="card">
           <div class="insight-head"><h4>Demo limits</h4></div>
           <p id="limits" class="muted"></p>
           <p class="muted small">The app's own counter is the first line of defence; spend limits at each provider are the backstop.</p>
         </div>
+        <div class="card">
+          <div class="insight-head"><h4>Honest limitations</h4></div>
+          <ul class="plain">
+            <li>Everything is synthetic, and the simulated borrowers are politer than real ones.</li>
+            <li>The evals measure the text agent; speech errors aren't scored yet, and you can't interrupt the agent.</li>
+            <li>RBI interpretations were checked against the NBFC directions text, not legal advice.</li>
+          </ul>
+        </div>
       </div>
     </section>
+
     <footer class="foot">
       <span>Fictional lender, synthetic data. No real calls or messages are ever made.</span>
       <a href="https://github.com/ankur285/settleAI" target="_blank" rel="noopener">Code and case study on GitHub ↗</a>

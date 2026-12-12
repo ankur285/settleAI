@@ -142,6 +142,23 @@ def test_empty_transcript_skips_llm(tmp_path):
     assert body["empty"] is True  # FakeClient has no second response, so an LLM call would have raised
 
 
+def test_status_reports_limit_separately_from_calls_left(tmp_path):
+    c, _ = make_client(tmp_path, [resp([text("Hello, this call is being recorded.")], "end_turn")])
+    before = c.get("/api/status").json()
+    c.post("/api/calls", json={"borrower_id": bid()})
+    after = c.get("/api/status").json()
+    assert after["calls_per_visitor_per_day"] == before["calls_per_visitor_per_day"]
+    assert after["calls_left_today"] == before["calls_left_today"] - 1
+
+
+def test_ops_gives_demo_borrowers_loan_context(tmp_path):
+    c, _ = make_client(tmp_path, [])
+    demo = c.get("/api/ops").json()["demo_borrowers"]
+    b = demo[0]
+    assert {"principal", "emi_amount", "outstanding", "dpd", "loan_type", "overdue", "dob", "loan_last4"} <= set(b)
+    assert b["overdue"] == 10000  # 45 DPD -> 2 missed EMIs of 5,000
+
+
 def test_budget_resets_each_day(tmp_path):
     now = [datetime(2026, 12, 12, 23, 0, tzinfo=timezone.utc)]
     b = Budget(tmp_path / "b.sqlite3", daily_usd=1.0, clock=lambda: now[0])

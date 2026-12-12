@@ -32,6 +32,9 @@ const GATE_LABELS = { OPEN_COMPLAINT: 'Open complaint', DISPUTE: 'Disputed debt'
   DO_NOT_CONTACT: 'Do not contact', FREQ_CAP_DAY: 'Daily call limit reached', FREQ_CAP_WEEK: 'Weekly call limit reached',
   OUTSIDE_WINDOW: 'Outside 08:00–19:00' };
 const LANG = { en: 'English', hi: 'Hindi', hinglish: 'Hinglish' };
+const inr = (x) => (x === null || x === undefined || Number.isNaN(Number(x))) ? '–' : `₹${Math.round(Number(x)).toLocaleString('en-IN')}`;
+const cap = (t) => (t ? String(t).replace(/^./, (c) => c.toUpperCase()) : '–');
+function loanCell(label, value, cls = '') { const d = el('div', cls); d.append(el('small', '', label), el('b', '', value)); return d; }
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 // ---------------- navigation ----------------
@@ -49,7 +52,7 @@ async function loadStatus() {
   $('budget-left').textContent = `$${s.budget_remaining_usd.toFixed(2)} of $${s.daily_budget_usd.toFixed(2)}`;
   $('budget-meter').style.width = `${Math.max(0, Math.min(100, (s.budget_remaining_usd / s.daily_budget_usd) * 100))}%`;
   $('m-stt').textContent = s.stt_model; $('m-tts').textContent = s.tts_model; $('m-agent').textContent = s.agent_model;
-  $('limits').textContent = `$${s.daily_budget_usd.toFixed(2)} per day across all visitors, ${s.calls_left_today} calls per ` +
+  $('limits').textContent = `$${s.daily_budget_usd.toFixed(2)} per day across all visitors, ${s.calls_per_visitor_per_day} calls per ` +
     `visitor per day, ${s.max_concurrent_calls} calls at once, 5 minutes per call and 25 seconds per recording.`;
 }
 
@@ -94,12 +97,14 @@ async function loadOps() {
     const top = el('div', 'b-top'); const nm = el('div');
     nm.append(el('div', 'b-name', b.name), el('div', 'muted small', b.borrower_id)); top.append(av, nm);
     const tags = el('div', 'b-tags');
-    tags.append(el('span', 'tag dpd', `${b.dpd_bucket} days overdue`), el('span', 'tag', LANG[b.preferred_language] || b.preferred_language));
+    tags.append(el('span', 'tag dpd', `${cap(b.loan_type)} loan`), el('span', 'tag', LANG[b.preferred_language] || b.preferred_language));
     const sec = el('div', 'b-secret');
     const dob = el('div'); dob.append(el('span', '', 'DOB '), document.createTextNode(b.dob));
     const acc = el('div'); acc.append(el('span', '', 'Digits '), document.createTextNode(b.loan_last4));
     sec.append(dob, acc);
-    c.append(top, tags, sec);
+    const loan = el('div', 'b-loan');
+    loan.append(loanCell('Borrowed', inr(b.principal)), loanCell(`${b.dpd} days late`, inr(b.overdue), 'due'));
+    c.append(top, tags, loan, sec);
     c.addEventListener('click', () => startCall(b));
     cards.append(c);
   }
@@ -252,7 +257,18 @@ function setBusy(v) {
   $('text-input').disabled = !live; $('send').disabled = !live;
   $('hangup').disabled = !state.callId;
 }
+function renderLoan(b) {
+  const box = $('loan'); box.replaceChildren();
+  const kept = b.past_promises_made ? `${b.past_promises_kept ?? 0} of ${b.past_promises_made} kept` : 'None before';
+  box.append(
+    loanCell(`Overdue now · ${b.dpd} days late`, inr(b.overdue), 'due full'),
+    loanCell('Loan type', cap(b.loan_type)), loanCell('Borrowed', inr(b.principal)),
+    loanCell('Monthly EMI', inr(b.emi_amount)), loanCell('Still to repay', inr(b.outstanding)),
+    loanCell('Past promises', kept), loanCell('Lives in', b.state || '–'),
+    loanCell('Verify with', `DOB ${b.dob} · digits ${b.loan_last4}`, 'full'));
+}
 function resetCallView(b) {
+  renderLoan(b);
   $('call-who').textContent = `Call with ${b.name}`;
   $('cheat').textContent = `You're ${b.name} · DOB ${b.dob} · account digits ${b.loan_last4}`;
   $('transcript').replaceChildren();
