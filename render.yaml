@@ -1,0 +1,26 @@
+# Render Blueprint: SettleAI voice demo, one web service on the free plan (sleeps after 15 idle minutes).
+# Synthetic data is regenerated at build time from the fixed seed, so nothing generated is committed.
+services:
+  - type: web
+    name: settleai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -m data.generate_portfolio && python -m scoring.propensity
+    startCommand: uvicorn web.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/status
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: PYTHONIOENCODING
+        value: utf-8
+      - key: ANTHROPIC_API_KEY
+        sync: false # entered by the owner in the Render dashboard, never in the repo
+      - key: SARVAM_API_KEY
+        sync: false # entered by the owner in the Render dashboard, never in the repo
+      # Spending caps (first line of defence; provider console limits are the backstop)
+      - key: DAILY_BUDGET_USD
+        value: "2.00"
+      - key: CALLS_PER_VISITOR_PER_DAY
+        value: "3"
+      - key: MAX_CONCURRENT_CALLS
+        value: "3"

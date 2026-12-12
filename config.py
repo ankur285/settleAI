@@ -57,3 +57,28 @@ SIMULATOR_MAX_TOKENS = 400
 JUDGE_MAX_TOKENS = 8000
 JUDGE_EFFORT = os.getenv("JUDGE_EFFORT", "medium")
 EVAL_RUNS_PER_PERSONA = 3
+
+# --- Voice (Weekend 4): Sarvam AI speech-to-text and text-to-speech ---
+SARVAM_BASE_URL = os.getenv("SARVAM_BASE_URL", "https://api.sarvam.ai")
+SARVAM_STT_MODEL = os.getenv("SARVAM_STT_MODEL", "saaras:v4")
+SARVAM_STT_MODE = os.getenv("SARVAM_STT_MODE", "codemix")  # Hindi words in Devanagari, English in English
+SARVAM_TTS_MODEL = os.getenv("SARVAM_TTS_MODEL", "bulbul:v3")
+SARVAM_TTS_SPEAKER = os.getenv("SARVAM_TTS_SPEAKER", "priya")
+SARVAM_TTS_SAMPLE_RATE = 22050
+SARVAM_TIMEOUT_S = 20
+# Prices checked 2026-12-12 on sarvam.ai/api-pricing (pay as you go). Used for cost estimates and the budget.
+SARVAM_STT_INR_PER_MIN = 0.49
+SARVAM_TTS_INR_PER_1K_CHARS = {"bulbul:v3": 3.00, "bulbul:v4-flash": 2.00}
+USD_PER_INR = 1 / 88  # approximate exchange rate for cost estimates only
+
+# --- Web demo: spending caps (override via env on the host) ---
+DAILY_BUDGET_USD = float(os.getenv("DAILY_BUDGET_USD", "2.00"))      # all visitors together, per UTC day
+CALLS_PER_VISITOR_PER_DAY = int(os.getenv("CALLS_PER_VISITOR_PER_DAY", "3"))
+MAX_CONCURRENT_CALLS = int(os.getenv("MAX_CONCURRENT_CALLS", "3"))
+WEB_MAX_CALL_SECONDS = 300          # a call is cut off after 5 minutes
+WEB_MAX_TURNS = 16                  # borrower turns per web call
+WEB_MAX_AUDIO_SECONDS = 25          # per recording; Sarvam's REST speech-to-text accepts up to 30 s
+WEB_MAX_AUDIO_BYTES = 1_500_000
+WEB_MAX_TEXT_CHARS = 500
+WEB_TURN_RESERVE_USD = 0.03         # budget a turn must have left before it starts (rough upper bound)
+BUDGET_DB = Path(os.getenv("BUDGET_DB", str(ROOT / "logs" / "budget.sqlite3")))

@@ -282,3 +282,32 @@ Same 100 held-out borrowers, same observable fields (LLM gets them as text plus 
   3. 6-month retention of recordings and a log of call time and count (100P): the MVP keeps local JSONL logs and has no retention policy.
   4. Guarantors aren't modelled.
   5. The text doesn't mention AI agents. Whether an AI caller counts as an "employee / recovery agent" isn't addressed; the project assumes every rule for a human caller applies to it.
+
+---
+## Weekend 4b: voice and web demo
+
+### 2026-12-12 · Correction: voice and UI were never dropped
+- **What happened:** on 10 Dec Ank asked to move faster. That was recorded in `HANDOFF.md` as "W4 = case study, no voice/UI", which Ank never decided. Voice and UI are in scope; the case study and README will be updated once the demo works.
+
+### 2026-12-12 · Speech provider: Sarvam AI for both speech-to-text and text-to-speech (decided by Ank)
+- **Options compared** (prices checked 12 Dec; ~3-minute call, ~1,500 characters spoken by the agent, ~1.5 min by the borrower):
+  | Option | Speech cost per call | For | Against |
+  |---|---|---|---|
+  | **Sarvam** (Saaras v4 STT ₹0.49/min, Bulbul TTS ₹2–3 per 1k chars) | ~₹4 (~$0.05) | Built for Indian languages and Hinglish; Indian voices | Credits bought in rupees; REST STT capped at 30 s per request |
+  | Azure Speech | ~$0 inside the free tier | Indian English and Hindi neural voices | Account setup; voices less natural |
+  | ElevenLabs | ~$0.07 | Most natural voices | Weaker on Hinglish recognition |
+  | Deepgram | ~$0.055 | Very fast STT | Mostly American voices |
+  | Browser Web Speech | $0 | No setup | Robotic, Chrome only |
+- **Decision:** Sarvam. An Indian collections agent should handle Hindi and Hinglish callers (persona P15) natively, and that's the stronger product story. Speech sits behind a two-method adapter (`voice/sarvam.py`: `transcribe`, `synthesize`), so swapping in ElevenLabs is one new class.
+- **Settings:** STT `saaras:v4` in `codemix` mode with language auto-detect (Hindi in Devanagari, English in English). TTS `bulbul:v3`, speaker `priya`; Devanagari replies use `hi-IN`, everything else `en-IN`.
+
+### 2026-12-12 · Demo architecture: push-to-talk, one HTTP request per turn
+- **Decision:** the browser records one borrower turn (tap to start, tap to stop, max 25 s), POSTs it, and the server runs speech-to-text → agent → text-to-speech in sequence and returns the reply audio plus transcript, tool calls, call state, timings and cost. FastAPI + one plain HTML/JS page, no build step.
+- **Alternatives:** streaming over WebSockets with voice-activity detection and barge-in (lower latency, feels like a phone call) or a telephony provider (real phone numbers).
+- **Why:** fastest to build and to test, works on Render's free plan, and makes each stage's latency visible, which is the point of the demo. The latency cost is real: the three stages add up instead of overlapping. Streaming is the documented next step. No real phone calls, keeping guardrail 2.
+- **Agent core unchanged.** The web app calls the same `CollectionsAgent.respond()` the evals measured, so the eval results still describe the agent behind the voice.
+
+### 2026-12-12 · Spending caps for the public demo (requested by Ank)
+- **In the app** (`web/budget.py`, SQLite): a daily budget across all visitors (default $2.00, checked before every turn and every new call), 3 calls per visitor per day (visitor = hashed IP, the IP itself isn't stored), 3 calls at once, 5 minutes and 16 turns per call, 25 s per recording, 500 characters per typed turn. Empty transcripts skip the LLM call.
+- **Backstop:** a monthly spend limit in the Anthropic console and only a small prepaid balance on Sarvam. Render's free disk is wiped on redeploy, which resets the app's counter, so the provider limits are what actually bound the worst case.
+- **Degrades instead of failing:** if text-to-speech fails, the reply is shown as text with a warning.
