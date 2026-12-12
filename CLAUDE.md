@@ -1,7 +1,8 @@
 # SettleAI — project instructions
 
 Portfolio MVP: AI collections agent for Indian lenders (RBI unified recovery rules, effective 1 Jan 2027).
-Weekends 1–3 are text/terminal only. No audio, STT, TTS, or UI.
+Weekends 1–3 were text/terminal only. Weekend 4b adds a voice web demo (`web/`, `voice/`) on top of the unchanged agent core.
+Approved extra dependencies: matplotlib, pyyaml, fastapi, uvicorn, httpx.
 
 ## Hard guardrails
 1. Synthetic data only. No real names, numbers, loan data, or PII.
