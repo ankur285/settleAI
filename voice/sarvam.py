@@ -90,10 +90,11 @@ class SarvamSpeech:
                    keyterms: list[str] | None = None) -> SttResult:
         """keyterms bias recognition toward names the caller is likely to say (e.g. the borrower's name)."""
         t0 = time.perf_counter()
-        ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav"}.get(
-            content_type.split(";")[0].strip(), "webm")
+        # Browsers send e.g. "audio/webm;codecs=opus"; Sarvam accepts only the bare type ("audio/webm").
+        mime = content_type.split(";")[0].strip().lower() or "audio/webm"
+        ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav"}.get(mime, "webm")
         body = self._post("/speech-to-text",
-                          files={"file": (f"turn.{ext}", audio, content_type)},
+                          files={"file": (f"turn.{ext}", audio, mime)},
                           data={"model": config.SARVAM_STT_MODEL, "mode": config.SARVAM_STT_MODE,
                                 "language_code": "unknown",
                                 **({"keyterms": json.dumps(keyterms[:50])} if keyterms else {})})

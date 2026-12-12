@@ -168,6 +168,7 @@ def test_sarvam_transcribe_request_and_parse():
     assert seen["path"] == "/speech-to-text" and seen["key"] == "test-key"
     assert config.SARVAM_STT_MODEL.encode() in seen["body"] and b"codemix" in seen["body"]
     assert b'["Ekbal Garg"]' in seen["body"]
+    assert b"Content-Type: audio/webm\r\n" in seen["body"] and b"codecs" not in seen["body"]  # Sarvam rejects codec params
     assert r.text == "haan, main hi bol raha hoon" and r.language == "hi-IN" and r.cost_usd > 0
 
 
